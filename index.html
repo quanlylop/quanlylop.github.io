@@ -4160,7 +4160,21 @@ className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${se
 {bcs.map((row, idx) => (
 <tr key={idx}>
 <td className="p-1.5"><input value={row.chuc_vu || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, chuc_vu: e.target.value } : r); updateProfile({ ban_can_su: next }); }} className="w-full p-1.5 rounded-lg border border-slate-200 font-semibold" /></td>
-<td className="p-1.5"><input value={row.ho_ten || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, ho_ten: e.target.value } : r); updateProfile({ ban_can_su: next }); }} placeholder="Nhập họ tên..." className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5">
+<select
+value={row.ho_ten || ""}
+onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, ho_ten: e.target.value } : r); updateProfile({ ban_can_su: next }); }}
+className="w-full p-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800"
+>
+<option value="">-- Chọn học sinh lớp {data.gvcn.lop} --</option>
+{row.ho_ten && !students.some((s) => s.ho_ten === row.ho_ten) && (
+<option value={row.ho_ten}>{row.ho_ten}</option>
+)}
+{students.map((s) => (
+<option key={s.ma_hs} value={s.ho_ten}>{s.ho_ten} ({s.sbd || s.ma_hs})</option>
+))}
+</select>
+</td>
 <td className="p-1.5"><input value={row.ghi_chu || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, ghi_chu: e.target.value } : r); updateProfile({ ban_can_su: next }); }} className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
 <td className="p-1.5 text-center"><button type="button" onClick={() => updateProfile({ ban_can_su: bcs.filter((_, i) => i !== idx) })} className="text-rose-600 font-bold">✕</button></td>
 </tr>
