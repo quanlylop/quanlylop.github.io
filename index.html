@@ -531,6 +531,41 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </div>
 </header>
 <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
+{(txOpenSems.length > 0 || data.class_settings?.show_timetable !== false) && (
+<div className={`grid gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print ${txOpenSems.length > 0 && data.class_settings?.show_timetable !== false ? "grid-cols-3" : "grid-cols-2"}`}>
+<button
+onClick={() => setPortalView("exams")}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+>
+🏆 Điểm Các Kỳ Thi
+</button>
+{txOpenSems.length > 0 && (
+<button
+onClick={() => setPortalView("tx")}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+>
+📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
+</button>
+)}
+{data.class_settings?.show_timetable !== false && (
+<button
+onClick={() => setPortalView("tkb")}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tkb" ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50 text-cyan-900 hover:bg-cyan-100"}`}
+>
+🗓️ Thời Khóa Biểu
+</button>
+)}
+</div>
+)}
+{portalView === "tkb" && data.class_settings?.show_timetable !== false ? (
+<StudentTimetableView
+timetable={data.timetable}
+lop={data.user.lop}
+schoolName={data.config.school_name}
+schoolYear={data.config.school_year}
+/>
+) : (
+<>
 {(data.class_notices || []).length > 0 && (
 <div className="bg-white rounded-2xl border border-teal-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
 <div className="flex items-center justify-between gap-2">
@@ -691,22 +726,6 @@ return (
 </div>
 );
 })()}
-{txOpenSems.length > 0 && (
-<div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print">
-<button
-onClick={() => setPortalView("exams")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
->
-🏆 Điểm Các Kỳ Thi
-</button>
-<button
-onClick={() => setPortalView("tx")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
->
-📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
-</button>
-</div>
-)}
 {portalView === "tx" && txOpenSems.length > 0 ? (
 <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5">
 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -969,6 +988,8 @@ return (
 <StudentProgressChart exams={data.exams} scores={data.scores} rankings={data.rankings || {}} />
 )}
 </div>
+)}
+</>
 )}
 </>
 )}
@@ -2319,7 +2340,8 @@ const toggleItems = [
 { key: "show_parent_notes", icon: "💬", label: "Nhận xét gửi PH", desc: "Hiện mục 'Nhận xét gửi PH' (Ghi chú nội bộ luôn ẩn)" },
 { key: "show_attendance", icon: "📅", label: "Chuyên cần", desc: "Cho PH xem số buổi nghỉ có phép / không phép / đi muộn" },
 { key: "show_conduct", icon: "🏅", label: "Khen thưởng – Kỷ luật", desc: "Cho PH xem ghi nhận khen thưởng / nhắc nhở theo kỳ" },
-{ key: "show_activity_emulation", icon: "🌟", label: "Thi đua hoạt động", desc: "Cho PH xem điểm cộng/trừ hoạt động ngày, tuần, tháng" }
+{ key: "show_activity_emulation", icon: "🌟", label: "Thi đua hoạt động", desc: "Cho PH xem điểm cộng/trừ hoạt động ngày, tuần, tháng" },
+{ key: "show_timetable", icon: "🗓️", label: "Thời khóa biểu", desc: "Hiện tab Thời khóa biểu riêng bên tài khoản HS/PH" }
 ];
 return (
 <div className="space-y-4">
@@ -2331,7 +2353,7 @@ return (
 </div>
 {savingCfg && <span className="text-[11px] font-bold text-teal-700 animate-pulse">Đang lưu...</span>}
 </div>
-<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
 {toggleItems.map((it) => {
 const isOn = !!clsSettings[it.key];
 return (
@@ -2378,6 +2400,12 @@ onClick={() => setSubTab("activity")}
 className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "activity" ? "bg-amber-600 text-white border-amber-600 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
 >
 🌟 4. Thi đua hoạt động (Ngày/Tuần/Tháng) ({(data.activity_logs || []).length})
+</button>
+<button
+onClick={() => setSubTab("timetable")}
+className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "timetable" ? "bg-cyan-700 text-white border-cyan-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
+>
+🗓️ 5. Thời khóa biểu (TKB)
 </button>
 </div>
 {subTab === "notices" && (
@@ -2644,6 +2672,14 @@ return (
 )}
 {subTab === "activity" && (
 <GvcnActivityEmulationPanel
+token={token}
+data={data}
+setData={setData}
+notify={notify}
+/>
+)}
+{subTab === "timetable" && (
+<GvcnTimetablePanel
 token={token}
 data={data}
 setData={setData}
@@ -3811,6 +3847,292 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 </div>
 </div>
 )}
+</div>
+);
+}
+function StudentTimetableView({ timetable, lop, schoolName, schoolYear }) {
+const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+const jsDay = new Date().getDay(); // 1=Mon .. 6=Sat
+const todayIdx = jsDay >= 1 && jsDay <= 6 ? jsDay - 1 : -1;
+const hasAny = (grid) => Array.isArray(grid) && grid.some((row) => Array.isArray(row) && row.some((cell) => String(cell || "").trim() !== ""));
+const hasSang = timetable && hasAny(timetable.sang);
+const hasChieu = timetable && hasAny(timetable.chieu);
+const renderSession = (title, badgeCls, grid) => (
+<div className="space-y-2">
+<div className="flex items-center gap-2">
+<span className={`px-3 py-1 rounded-full text-xs font-extrabold ${badgeCls}`}>{title}</span>
+</div>
+<div className="overflow-x-auto rounded-2xl border border-slate-200">
+<table className="w-full text-xs text-center border-collapse">
+<thead>
+<tr className="bg-cyan-50 text-cyan-950 border-b border-cyan-200">
+<th className="p-2.5 font-extrabold border-r border-cyan-200 w-14">Tiết</th>
+{DAYS.map((d, i) => (
+<th key={d} className={`p-2.5 font-extrabold border-r last:border-r-0 border-cyan-200 min-w-[105px] ${i === todayIdx ? "bg-amber-200/80 text-amber-950" : ""}`}>
+{d}{i === todayIdx ? " (Hôm nay)" : ""}
+</th>
+))}
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-200">
+{[0, 1, 2, 3, 4].map((rIdx) => (
+<tr key={rIdx} className="hover:bg-slate-50/70">
+<td className="p-2.5 font-extrabold bg-cyan-50/60 text-cyan-900 border-r border-slate-200">{rIdx + 1}</td>
+{[0, 1, 2, 3, 4, 5].map((cIdx) => {
+const val = String((grid && grid[rIdx] && grid[rIdx][cIdx]) || "").trim();
+return (
+<td key={cIdx} className={`p-2.5 border-r last:border-r-0 border-slate-200 font-semibold ${cIdx === todayIdx ? "bg-amber-50/60" : ""} ${val ? "text-slate-900" : "text-slate-300"}`}>
+{val || "—"}
+</td>
+);
+})}
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+);
+return (
+<div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-cyan-200 p-4 sm:p-7 shadow-sm space-y-5">
+<div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+<div>
+<p className="text-[11px] font-bold uppercase text-cyan-700">{schoolName} • Năm học {schoolYear}</p>
+<h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">🗓️ THỜI KHÓA BIỂU LỚP {lop}</h2>
+{timetable?.ap_dung_tu_ngay && (
+<p className="text-xs text-slate-600 mt-1">Có tác dụng từ ngày: <b className="text-cyan-900">{timetable.ap_dung_tu_ngay}</b></p>
+)}
+{timetable?.ghi_chu && (
+<p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 mt-2 inline-block">📌 {timetable.ghi_chu}</p>
+)}
+</div>
+<button onClick={() => window.print()} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-700 no-print">
+🖨️ In Thời khóa biểu
+</button>
+</div>
+{!hasSang && !hasChieu ? (
+<div className="p-10 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">
+Giáo viên chủ nhiệm lớp {lop} chưa đăng Thời khóa biểu.
+</div>
+) : (
+<div className="space-y-6">
+{hasSang && renderSession("☀️ Buổi sáng", "bg-amber-100 text-amber-900", timetable.sang)}
+{hasChieu && renderSession("🌤️ Buổi chiều", "bg-sky-100 text-sky-900", timetable.chieu)}
+</div>
+)}
+</div>
+);
+}
+function GvcnTimetablePanel({ token, data, setData, notify }) {
+const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+const emptyGrid = () => [0, 1, 2, 3, 4].map(() => ["", "", "", "", "", ""]);
+const initTkb = data.timetable || { ap_dung_tu_ngay: "", ghi_chu: "", sang: emptyGrid(), chieu: emptyGrid() };
+const [apDung, setApDung] = useState(initTkb.ap_dung_tu_ngay || "");
+const [ghiChu, setGhiChu] = useState(initTkb.ghi_chu || "");
+const [sang, setSang] = useState(() => (initTkb.sang && initTkb.sang.length === 5 ? initTkb.sang.map((r) => [...r]) : emptyGrid()));
+const [chieu, setChieu] = useState(() => (initTkb.chieu && initTkb.chieu.length === 5 ? initTkb.chieu.map((r) => [...r]) : emptyGrid()));
+const [saving, setSaving] = useState(false);
+const updateCell = (which, rIdx, cIdx, val) => {
+const setter = which === "sang" ? setSang : setChieu;
+setter((prev) => prev.map((row, r) => (r === rIdx ? row.map((cell, c) => (c === cIdx ? val : cell)) : row)));
+};
+const formatExcelDate = (v) => {
+if (v === null || v === undefined || v === "") return "";
+if (typeof v === "number" && v > 20000 && v < 80000) {
+const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+const dd = String(d.getUTCDate()).padStart(2, "0");
+const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+return `${dd}/${mm}/${d.getUTCFullYear()}`;
+}
+return String(v).trim();
+};
+const handleExcelUpload = async (file) => {
+if (!file) return;
+try {
+const buf = await file.arrayBuffer();
+const wb = XLSX.read(buf, { type: "array" });
+const targetLop = String(data.gvcn.lop || "").trim().toUpperCase();
+let sheetName = wb.SheetNames.find((n) => n.trim().toUpperCase() === targetLop || n.trim().toUpperCase().includes(targetLop)) || wb.SheetNames[0];
+const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+let parsedDate = "";
+const nextSang = emptyGrid();
+const nextChieu = emptyGrid();
+let currentSession = "sang";
+let dayCols = null; // array of 6 column indices for Thu 2 .. Thu 7
+for (let i = 0; i < rows.length; i++) {
+const row = rows[i] || [];
+const joined = row.map((c) => String(c || "").trim()).join(" ");
+const normJoined = joined.toLowerCase();
+if (!parsedDate && (normJoined.includes("tác dụng từ ngày") || normJoined.includes("áp dụng từ ngày") || normJoined.includes("tu ngay"))) {
+for (let j = 0; j < row.length; j++) {
+const s = String(row[j] || "").toLowerCase();
+if (s.includes("từ ngày") || s.includes("tu ngay")) {
+for (let k = j + 1; k < row.length; k++) {
+const candidate = formatExcelDate(row[k]);
+if (candidate) { parsedDate = candidate; break; }
+}
+}
+}
+}
+if (normJoined.includes("buổi sáng") || normJoined.includes("buoi sang")) {
+currentSession = "sang";
+continue;
+}
+if (normJoined.includes("buổi chiều") || normJoined.includes("buoi chieu")) {
+currentSession = "chieu";
+continue;
+}
+const foundCols = [-1, -1, -1, -1, -1, -1];
+row.forEach((cell, colIdx) => {
+const t = String(cell || "").trim().toLowerCase().replace(/\s+/g, " ");
+if (/th[ứu]\s*2|^t2$/.test(t)) foundCols[0] = colIdx;
+else if (/th[ứu]\s*3|^t3$/.test(t)) foundCols[1] = colIdx;
+else if (/th[ứu]\s*4|^t4$/.test(t)) foundCols[2] = colIdx;
+else if (/th[ứu]\s*5|^t5$/.test(t)) foundCols[3] = colIdx;
+else if (/th[ứu]\s*6|^t6$/.test(t)) foundCols[4] = colIdx;
+else if (/th[ứu]\s*7|^t7$/.test(t)) foundCols[5] = colIdx;
+});
+if (foundCols.filter((c) => c >= 0).length >= 4) {
+dayCols = foundCols;
+continue;
+}
+if (dayCols) {
+const pCol = Math.max(0, (dayCols[0] >= 0 ? dayCols[0] - 1 : 0));
+const rawP = String(row[pCol] ?? row[0] ?? "").trim().replace(/^ti[ếe]t\s*/i, "");
+const pNum = parseInt(rawP, 10);
+if (pNum >= 1 && pNum <= 5) {
+const targetGrid = currentSession === "chieu" ? nextChieu : nextSang;
+for (let d = 0; d < 6; d++) {
+if (dayCols[d] >= 0) {
+targetGrid[pNum - 1][d] = String(row[dayCols[d]] ?? "").trim();
+}
+}
+}
+}
+}
+if (parsedDate) setApDung(parsedDate);
+setSang(nextSang);
+setChieu(nextChieu);
+notify(`✅ Đã đọc Thời khóa biểu từ sheet "${sheetName}"! Hãy kiểm tra lại rồi bấm "💾 Lưu Thời khóa biểu".`);
+} catch (err) {
+notify("Lỗi đọc file Excel TKB: " + (err.message || err), "err");
+}
+};
+const downloadTemplate = () => {
+const aoa = [
+["", "", "", "Lớp", data.gvcn.lop, "", ""],
+["", "", "", "Có tác dụng từ ngày", apDung || "01/01/2027", "", ""],
+["Buổi sáng", "", "", "", "", "", ""],
+["", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"],
+[1, ...sang[0]],
+[2, ...sang[1]],
+[3, ...sang[2]],
+[4, ...sang[3]],
+[5, ...sang[4]],
+["Buổi chiều", "", "", "", "", "", ""],
+["", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"],
+[1, ...chieu[0]],
+[2, ...chieu[1]],
+[3, ...chieu[2]],
+[4, ...chieu[3]],
+[5, ...chieu[4]]
+];
+const wb = XLSX.utils.book_new();
+const ws = XLSX.utils.aoa_to_sheet(aoa);
+ws["!cols"] = [{ wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+XLSX.utils.book_append_sheet(wb, ws, data.gvcn.lop);
+XLSX.writeFile(wb, `Mau_ThoiKhoaBieu_${data.gvcn.lop}.xlsx`);
+};
+const saveTimetable = async () => {
+setSaving(true);
+const res = await api("/api/gvcn/timetable/save", {
+method: "POST",
+body: JSON.stringify({ ap_dung_tu_ngay: apDung, ghi_chu: ghiChu, sang, chieu })
+}, token);
+setSaving(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, timetable: res.data.timetable }));
+notify(`✅ Đã lưu Thời khóa biểu lớp ${data.gvcn.lop}! Học sinh/Phụ huynh có thể xem ngay ở mục 🗓️ Thời Khóa Biểu.`);
+} else {
+notify(res.data?.error || "Lỗi lưu Thời khóa biểu", "err");
+}
+};
+const renderEditGrid = (title, which, grid, headerCls) => (
+<div className="space-y-1.5">
+<div className="text-xs font-extrabold text-slate-800">{title}</div>
+<div className="overflow-x-auto rounded-xl border border-slate-200">
+<table className="w-full text-xs text-center border-collapse">
+<thead>
+<tr className={headerCls}>
+<th className="p-2 border-r border-slate-200 w-12">Tiết</th>
+{DAYS.map((d) => <th key={d} className="p-2 border-r last:border-r-0 border-slate-200 min-w-[115px]">{d}</th>)}
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-200">
+{[0, 1, 2, 3, 4].map((rIdx) => (
+<tr key={rIdx}>
+<td className="p-1.5 font-extrabold bg-slate-50 border-r border-slate-200">{rIdx + 1}</td>
+{[0, 1, 2, 3, 4, 5].map((cIdx) => (
+<td key={cIdx} className="p-1 border-r last:border-r-0 border-slate-200">
+<input
+value={grid[rIdx][cIdx]}
+onChange={(e) => updateCell(which, rIdx, cIdx, e.target.value)}
+placeholder="..."
+className="w-full p-1.5 text-center text-xs rounded-lg border border-transparent hover:border-slate-200 focus:border-cyan-400 focus:bg-cyan-50/30 outline-none"
+/>
+</td>
+))}
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+);
+return (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+<div>
+<h3 className="text-sm font-extrabold text-slate-900">🗓️ Thời khóa biểu lớp {data.gvcn.lop}</h3>
+<p className="text-[11px] text-slate-500">Hỗ trợ tải trực tiếp file Excel TKB (Buổi sáng / Buổi chiều, Thứ 2 → Thứ 7) hoặc gõ trực tiếp vào bảng bên dưới.</p>
+</div>
+<div className="flex flex-wrap items-center gap-2">
+<button type="button" onClick={downloadTemplate} className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+⬇️ File mẫu Excel TKB
+</button>
+<label className="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-700 hover:bg-cyan-800 text-white shadow-sm">
+⬆️ Up file Excel TKB
+<input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { handleExcelUpload(e.target.files[0]); e.target.value = ""; }} />
+</label>
+<button type="button" disabled={saving} onClick={saveTimetable} className="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+{saving ? "Đang lưu..." : "💾 Lưu Thời khóa biểu"}
+</button>
+</div>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+<div>
+<label className="block font-bold text-slate-500 mb-1">Có tác dụng từ ngày</label>
+<input value={apDung} onChange={(e) => setApDung(e.target.value)} placeholder="VD: 09/11/2026" className="w-full p-2.5 rounded-xl border border-slate-200 font-semibold" />
+</div>
+<div className="sm:col-span-2">
+<label className="block font-bold text-slate-500 mb-1">Ghi chú thêm cho học sinh / phụ huynh (tùy chọn)</label>
+<input value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="VD: Sáng học 7h15, chiều học 13h30, mang đầy đủ đồ dùng..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+</div>
+{renderEditGrid("☀️ Buổi sáng (Tiết 1 → 5)", "sang", sang, "bg-amber-50 text-amber-950 border-b border-amber-200")}
+{renderEditGrid("🌤️ Buổi chiều (Tiết 1 → 5)", "chieu", chieu, "bg-cyan-50 text-cyan-950 border-b border-cyan-200")}
+<div className="flex items-center justify-between pt-1">
+<button
+type="button"
+onClick={() => { if (window.confirm("Xóa trắng toàn bộ các ô thời khóa biểu hiện tại?")) { setSang(emptyGrid()); setChieu(emptyGrid()); } }}
+className="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100"
+>
+🗑️ Xóa trắng bảng
+</button>
+<button type="button" disabled={saving} onClick={saveTimetable} className="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+{saving ? "Đang lưu..." : "💾 Lưu Thời khóa biểu"}
+</button>
+</div>
 </div>
 );
 }
