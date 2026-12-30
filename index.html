@@ -531,6 +531,85 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </div>
 </header>
 <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
+{(data.class_notices || []).length > 0 && (
+<div className="bg-white rounded-2xl border border-teal-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
+<div className="flex items-center justify-between gap-2">
+<h3 className="text-xs sm:text-sm font-extrabold text-teal-900">📢 Thông báo riêng của lớp {data.user.lop}</h3>
+<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">{data.class_notices.length} thông báo</span>
+</div>
+<div className="space-y-2">
+{data.class_notices.map((n) => (
+<div key={n.id} className={`p-3 rounded-xl border ${n.muc_do === "KHAN" ? "bg-rose-50 border-rose-200" : n.muc_do === "QUAN_TRONG" ? "bg-amber-50 border-amber-200" : "bg-teal-50/50 border-teal-100"}`}>
+<div className="flex flex-wrap items-center gap-1.5 mb-1">
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${n.muc_do === "KHAN" ? "bg-rose-600 text-white" : n.muc_do === "QUAN_TRONG" ? "bg-amber-500 text-white" : "bg-teal-700 text-white"}`}>
+{n.muc_do === "KHAN" ? "🚨 KHẨN" : n.muc_do === "QUAN_TRONG" ? "⭐ QUAN TRỌNG" : "📌 THÔNG BÁO"}
+</span>
+<span className="font-extrabold text-xs text-slate-900">{n.tieu_de}</span>
+{n.ngay_tao && <span className="text-[10px] text-slate-400 ml-auto">{n.ngay_tao}</span>}
+</div>
+<p className="text-xs text-slate-700 whitespace-pre-line">{n.noi_dung}</p>
+</div>
+))}
+</div>
+</div>
+)}
+{data.my_class_note && (
+<div className="bg-purple-50 rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm no-print">
+<div className="text-xs font-extrabold text-purple-900 mb-1">💬 Nhận xét từ Giáo viên chủ nhiệm lớp {data.user.lop}</div>
+<p className="text-xs text-purple-950 whitespace-pre-line leading-relaxed">{data.my_class_note}</p>
+</div>
+)}
+{(data.my_class_records || []).length > 0 && (
+<div className="bg-white rounded-2xl border border-sky-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
+<h3 className="text-xs sm:text-sm font-extrabold text-sky-950">
+📅 Theo dõi {data.class_settings?.show_attendance && data.class_settings?.show_conduct ? "Chuyên cần & Khen thưởng – Kỷ luật" : data.class_settings?.show_attendance ? "Chuyên cần" : "Khen thưởng – Kỷ luật"} (Lớp {data.user.lop})
+</h3>
+<div className="overflow-x-auto">
+<table className="w-full text-xs text-left">
+<thead className="bg-sky-50 text-sky-900 border-b border-sky-100">
+<tr>
+<th className="p-2 font-bold">Kỳ / Tháng</th>
+{data.class_settings?.show_attendance && (
+<>
+<th className="p-2 text-center font-bold">Nghỉ có phép</th>
+<th className="p-2 text-center font-bold">Nghỉ không phép</th>
+<th className="p-2 text-center font-bold">Đi muộn</th>
+</>
+)}
+{data.class_settings?.show_conduct && (
+<>
+<th className="p-2 font-bold">Khen thưởng</th>
+<th className="p-2 font-bold">Nhắc nhở / Kỷ luật</th>
+<th className="p-2 font-bold">Ghi chú</th>
+</>
+)}
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{data.my_class_records.map((r, idx) => (
+<tr key={idx} className="hover:bg-slate-50">
+<td className="p-2 font-extrabold text-slate-800 whitespace-nowrap">{r.ky_thoi_gian}</td>
+{data.class_settings?.show_attendance && (
+<>
+<td className="p-2 text-center font-bold text-sky-800">{r.nghi_co_phep || 0}</td>
+<td className={`p-2 text-center font-bold ${r.nghi_khong_phep > 0 ? "text-rose-600" : "text-slate-600"}`}>{r.nghi_khong_phep || 0}</td>
+<td className="p-2 text-center font-bold text-amber-700">{r.di_muon || 0}</td>
+</>
+)}
+{data.class_settings?.show_conduct && (
+<>
+<td className="p-2 text-emerald-700 font-semibold">{r.khen_thuong || "—"}</td>
+<td className="p-2 text-rose-700 font-semibold">{r.ky_luat || "—"}</td>
+<td className="p-2 text-slate-600">{r.ghi_chu || "—"}</td>
+</>
+)}
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+)}
 {txOpenSems.length > 0 && (
 <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print">
 <button
@@ -1668,6 +1747,17 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 >
 📚 Điểm Tổng Kết ({data.gvcn.lop})
 </button>
+<button
+onClick={() => setGvTab("class_mgr")}
+className={`px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 ${gvTab === "class_mgr" ? "bg-teal-700 text-white shadow-sm" : "bg-teal-50 text-teal-900 border border-teal-200 hover:bg-teal-100"}`}
+>
+<span>🏫 Quản Lý Lớp</span>
+{(data.class_notices || []).filter((n) => n.hien_thi === "MO").length > 0 && (
+<span className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-full ${gvTab === "class_mgr" ? "bg-white text-teal-800" : "bg-teal-700 text-white"}`}>
+{(data.class_notices || []).filter((n) => n.hien_thi === "MO").length}
+</span>
+)}
+</button>
 </div>
 {gvTab === "exams" && activeExam && (
 <div className="flex flex-wrap items-center gap-1.5">
@@ -1681,6 +1771,14 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${gvTab === "tx"
 data={data}
 openExams={openExams}
 onSelectStudent={(st) => setPreviewStudent(st)}
+notify={notify}
+/>
+) : gvTab === "class_mgr" ? (
+<GvcnClassManagerPanel
+token={token}
+data={data}
+openExams={openExams}
+setData={setData}
 notify={notify}
 />
 ) : gvTab === "tx" ? (
@@ -1906,6 +2004,574 @@ onClose={() => setShowGvFeedback(false)}
 onReload={load}
 notify={notify}
 />
+)}
+</div>
+);
+}
+function GvcnClassManagerPanel({ token, data, openExams, setData, notify }) {
+const [subTab, setSubTab] = useState("notices");
+const [savingCfg, setSavingCfg] = useState(false);
+const [noticeForm, setNoticeForm] = useState({ id: "", tieu_de: "", noi_dung: "", muc_do: "THONG_THUONG", hien_thi: "MO" });
+const [savingNotice, setSavingNotice] = useState(false);
+const [followFilter, setFollowFilter] = useState("ALL");
+const [followSearch, setFollowSearch] = useState("");
+const [editNoteSt, setEditNoteSt] = useState(null);
+const [noteDraft, setNoteDraft] = useState({ ghi_chu_noi_bo: "", nhan_xet_ph: "" });
+const [savingNote, setSavingNote] = useState(false);
+const PERIODS = ["Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12", "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Học kỳ I", "Học kỳ II", "Cả năm"];
+const [period, setPeriod] = useState("Học kỳ I");
+const [recordDrafts, setRecordDrafts] = useState({});
+const [dirtyRecords, setDirtyRecords] = useState(false);
+const [savingRecords, setSavingRecords] = useState(false);
+const clsSettings = data.class_settings || { show_class_notice: true, show_parent_notes: false, show_attendance: true, show_conduct: true };
+const notices = data.class_notices || [];
+const notesList = data.class_notes || [];
+const recordsList = data.class_records || [];
+const students = data.students || [];
+const notesMap = {};
+notesList.forEach((n) => { notesMap[String(n.ma_hs || "").toUpperCase()] = n; });
+useEffect(() => {
+const map = {};
+students.forEach((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const ex = recordsList.find((r) => String(r.ma_hs || "").toUpperCase() === mhs && r.ky_thoi_gian === period);
+map[mhs] = {
+nghi_co_phep: ex ? ex.nghi_co_phep : 0,
+nghi_khong_phep: ex ? ex.nghi_khong_phep : 0,
+di_muon: ex ? ex.di_muon : 0,
+khen_thuong: ex ? ex.khen_thuong : "",
+ky_luat: ex ? ex.ky_luat : "",
+ghi_chu: ex ? ex.ghi_chu : ""
+};
+});
+setRecordDrafts(map);
+setDirtyRecords(false);
+}, [period, data.class_records, students.length]);
+const toggleClassSetting = async (key) => {
+setSavingCfg(true);
+const nextVal = !clsSettings[key];
+const res = await api("/api/gvcn/class-settings", {
+method: "POST",
+body: JSON.stringify({ [key]: nextVal })
+}, token);
+setSavingCfg(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_settings: res.data.class_settings }));
+notify(nextVal ? "✅ Đã BẬT hiển thị mục này cho Phụ huynh / Học sinh!" : "🔒 Đã TẮT hiển thị mục này với Phụ huynh / Học sinh (chỉ lưu nội bộ)!");
+} else {
+notify(res.data?.error || "Lỗi cập nhật cài đặt lớp", "err");
+}
+};
+const saveNotice = async (e) => {
+e.preventDefault();
+if (!noticeForm.tieu_de.trim() || !noticeForm.noi_dung.trim()) {
+return notify("Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo.", "err");
+}
+setSavingNotice(true);
+const res = await api("/api/gvcn/class-notices/save", {
+method: "POST",
+body: JSON.stringify(noticeForm)
+}, token);
+setSavingNotice(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_notices: res.data.class_notices }));
+setNoticeForm({ id: "", tieu_de: "", noi_dung: "", muc_do: "THONG_THUONG", hien_thi: "MO" });
+notify(noticeForm.id ? "✅ Đã cập nhật thông báo lớp!" : "📢 Đã đăng thông báo mới cho lớp " + data.gvcn.lop + "!");
+} else {
+notify(res.data?.error || "Lỗi lưu thông báo", "err");
+}
+};
+const toggleSingleNotice = async (n) => {
+const nextSt = n.hien_thi === "MO" ? "DONG" : "MO";
+const res = await api("/api/gvcn/class-notices/save", {
+method: "POST",
+body: JSON.stringify({ ...n, hien_thi: nextSt })
+}, token);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_notices: res.data.class_notices }));
+notify(nextSt === "MO" ? "📢 Đã mở hiển thị thông báo!" : "🙈 Đã ẩn thông báo!");
+} else notify(res.data?.error || "Lỗi cập nhật", "err");
+};
+const deleteNotice = async (id) => {
+if (!window.confirm("Xóa thông báo này khỏi lớp?")) return;
+const res = await api("/api/gvcn/class-notices/delete", {
+method: "POST",
+body: JSON.stringify({ id })
+}, token);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_notices: res.data.class_notices }));
+notify("🗑️ Đã xóa thông báo!");
+} else notify(res.data?.error || "Lỗi xóa thông báo", "err");
+};
+const latestExam = openExams && openExams.length > 0 ? openExams[openExams.length - 1] : null;
+const prevExam = openExams && openExams.length > 1 ? openExams[openExams.length - 2] : null;
+const analyzedStudents = students.map((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const noteObj = notesMap[mhs] || { ghi_chu_noi_bo: "", nhan_xet_ph: "", ngay_cap_nhat: "" };
+let latestAvg = null;
+let prevAvg = null;
+let delta = null;
+const weakSubjects = [];
+if (latestExam) {
+const rk = (data.rankings?.[latestExam.ma_ky_thi] || {})[st.ma_hs];
+if (rk && rk.avg != null) latestAvg = Number(rk.avg);
+const stScores = (data.scores || []).filter((s) => s.ma_hs === st.ma_hs && s.ma_ky_thi === latestExam.ma_ky_thi);
+stScores.forEach((s) => {
+const v = parseFloat(String(s.diem || "").replace(",", "."));
+if (!isNaN(v) && v < 5.0) weakSubjects.push(`${s.mon_hoc} (${v})`);
+});
+}
+if (prevExam) {
+const rkP = (data.rankings?.[prevExam.ma_ky_thi] || {})[st.ma_hs];
+if (rkP && rkP.avg != null) prevAvg = Number(rkP.avg);
+}
+if (latestAvg !== null && prevAvg !== null) {
+delta = +(latestAvg - prevAvg).toFixed(2);
+}
+const isHonors = latestAvg !== null && latestAvg >= 8.0 && weakSubjects.length === 0;
+const isImproved = delta !== null && delta >= 0.5;
+const isWeak = weakSubjects.length > 0 || (latestAvg !== null && latestAvg < 5.0);
+const hasNote = !!(noteObj.ghi_chu_noi_bo || noteObj.nhan_xet_ph);
+return { ...st, latestAvg, prevAvg, delta, weakSubjects, isHonors, isImproved, isWeak, hasNote, noteObj };
+});
+const cntHonors = analyzedStudents.filter((s) => s.isHonors).length;
+const cntImproved = analyzedStudents.filter((s) => s.isImproved).length;
+const cntWeak = analyzedStudents.filter((s) => s.isWeak).length;
+const cntNoted = analyzedStudents.filter((s) => s.hasNote).length;
+const filteredFollowStudents = analyzedStudents.filter((s) => {
+if (followFilter === "HONORS" && !s.isHonors) return false;
+if (followFilter === "IMPROVED" && !s.isImproved) return false;
+if (followFilter === "WEAK" && !s.isWeak) return false;
+if (followFilter === "NOTED" && !s.hasNote) return false;
+const q = followSearch.trim().toLowerCase();
+if (q && !String(s.ho_ten || "").toLowerCase().includes(q) && !String(s.sbd || s.ma_hs || "").toLowerCase().includes(q)) return false;
+return true;
+});
+const openNoteEditor = (st) => {
+setEditNoteSt(st);
+setNoteDraft({
+ghi_chu_noi_bo: st.noteObj?.ghi_chu_noi_bo || "",
+nhan_xet_ph: st.noteObj?.nhan_xet_ph || ""
+});
+};
+const saveStudentNote = async () => {
+if (!editNoteSt) return;
+setSavingNote(true);
+const res = await api("/api/gvcn/class-notes/save", {
+method: "POST",
+body: JSON.stringify({
+ma_hs: editNoteSt.ma_hs,
+ghi_chu_noi_bo: noteDraft.ghi_chu_noi_bo,
+nhan_xet_ph: noteDraft.nhan_xet_ph
+})
+}, token);
+setSavingNote(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_notes: res.data.class_notes }));
+setEditNoteSt(null);
+notify(`✅ Đã lưu sổ theo dõi cho em ${editNoteSt.ho_ten}!`);
+} else {
+notify(res.data?.error || "Lỗi lưu ghi chú", "err");
+}
+};
+const updateDraftField = (mhs, field, val) => {
+setRecordDrafts((prev) => ({
+...prev,
+[mhs]: { ...(prev[mhs] || { nghi_co_phep: 0, nghi_khong_phep: 0, di_muon: 0, khen_thuong: "", ky_luat: "", ghi_chu: "" }), [field]: val }
+}));
+setDirtyRecords(true);
+};
+const saveRecordsBatch = async () => {
+setSavingRecords(true);
+const rows = students.map((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const d = recordDrafts[mhs] || {};
+return {
+ma_hs: st.ma_hs,
+nghi_co_phep: Number(d.nghi_co_phep) || 0,
+nghi_khong_phep: Number(d.nghi_khong_phep) || 0,
+di_muon: Number(d.di_muon) || 0,
+khen_thuong: d.khen_thuong || "",
+ky_luat: d.ky_luat || "",
+ghi_chu: d.ghi_chu || ""
+};
+});
+const res = await api("/api/gvcn/class-records/save-batch", {
+method: "POST",
+body: JSON.stringify({ ky_thoi_gian: period, rows })
+}, token);
+setSavingRecords(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_records: res.data.class_records }));
+setDirtyRecords(false);
+notify(`✅ Đã lưu chuyên cần & khen thưởng/kỷ luật (${period}) cho lớp ${data.gvcn.lop}!`);
+} else {
+notify(res.data?.error || "Lỗi lưu dữ liệu chuyên cần", "err");
+}
+};
+const periodTotals = students.reduce((acc, st) => {
+const d = recordDrafts[String(st.ma_hs || "").toUpperCase()] || {};
+acc.cp += Number(d.nghi_co_phep) || 0;
+acc.kp += Number(d.nghi_khong_phep) || 0;
+acc.dm += Number(d.di_muon) || 0;
+if (String(d.khen_thuong || "").trim()) acc.kt++;
+if (String(d.ky_luat || "").trim()) acc.kl++;
+return acc;
+}, { cp: 0, kp: 0, dm: 0, kt: 0, kl: 0 });
+const toggleItems = [
+{ key: "show_class_notice", icon: "📢", label: "Thông báo lớp", desc: "Hiện thông báo riêng của lớp trên trang PH/HS" },
+{ key: "show_parent_notes", icon: "💬", label: "Nhận xét gửi PH", desc: "Hiện mục 'Nhận xét gửi PH' (Ghi chú nội bộ luôn ẩn)" },
+{ key: "show_attendance", icon: "📅", label: "Chuyên cần", desc: "Cho PH xem số buổi nghỉ có phép / không phép / đi muộn" },
+{ key: "show_conduct", icon: "🏅", label: "Khen thưởng – Kỷ luật", desc: "Cho PH xem ghi nhận khen thưởng / nhắc nhở theo kỳ" }
+];
+return (
+<div className="space-y-4">
+<div className="bg-white rounded-2xl border border-teal-200 p-4 shadow-sm space-y-3">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h2 className="text-sm font-extrabold text-teal-950">⚙️ Chế độ hiển thị cho Phụ huynh / Học sinh lớp {data.gvcn.lop}</h2>
+<p className="text-[11px] text-slate-500">Bật (ON) để phụ huynh xem khi đăng nhập, hoặc Tắt (OFF) để chỉ lưu nội bộ GVCN theo dõi.</p>
+</div>
+{savingCfg && <span className="text-[11px] font-bold text-teal-700 animate-pulse">Đang lưu...</span>}
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+{toggleItems.map((it) => {
+const isOn = !!clsSettings[it.key];
+return (
+<button
+key={it.key}
+type="button"
+disabled={savingCfg}
+onClick={() => toggleClassSetting(it.key)}
+className={`p-3 rounded-xl border text-left transition flex items-start justify-between gap-2 ${isOn ? "bg-emerald-50 border-emerald-300 hover:bg-emerald-100/70" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}`}
+>
+<div className="min-w-0">
+<div className="text-xs font-extrabold text-slate-900">{it.icon} {it.label}</div>
+<div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{it.desc}</div>
+</div>
+<span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isOn ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-700"}`}>
+{isOn ? "ON" : "OFF"}
+</span>
+</button>
+);
+})}
+</div>
+</div>
+<div className="flex flex-wrap gap-2">
+<button
+onClick={() => setSubTab("notices")}
+className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "notices" ? "bg-teal-700 text-white border-teal-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
+>
+📢 1. Thông báo riêng của lớp ({notices.length})
+</button>
+<button
+onClick={() => setSubTab("followup")}
+className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "followup" ? "bg-purple-800 text-white border-purple-800 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
+>
+📋 2. Sổ theo dõi HS ({cntWeak > 0 ? `${cntWeak} cần chú ý` : `${students.length} HS`})
+</button>
+<button
+onClick={() => setSubTab("attendance")}
+className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "attendance" ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
+>
+📅 3. Chuyên cần & Khen thưởng – Kỷ luật
+</button>
+</div>
+{subTab === "notices" && (
+<div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+<form onSubmit={saveNotice} className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit">
+<div className="flex items-center justify-between">
+<h3 className="text-sm font-extrabold text-slate-900">{noticeForm.id ? "✏️ Chỉnh sửa thông báo" : "➕ Soạn thông báo mới"}</h3>
+{noticeForm.id && (
+<button type="button" onClick={() => setNoticeForm({ id: "", tieu_de: "", noi_dung: "", muc_do: "THONG_THUONG", hien_thi: "MO" })} className="text-[11px] font-bold text-slate-500 hover:text-slate-800">
+Hủy sửa
+</button>
+)}
+</div>
+<input
+value={noticeForm.tieu_de}
+onChange={(e) => setNoticeForm({ ...noticeForm, tieu_de: e.target.value })}
+placeholder="Tiêu đề (VD: Lịch họp phụ huynh cuối HK I...)*"
+className="w-full p-2.5 text-xs rounded-xl border border-slate-200"
+/>
+<div className="grid grid-cols-2 gap-2">
+<select value={noticeForm.muc_do} onChange={(e) => setNoticeForm({ ...noticeForm, muc_do: e.target.value })} className="p-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold">
+<option value="THONG_THUONG">📌 Thông thường</option>
+<option value="QUAN_TRONG">⭐ Quan trọng</option>
+<option value="KHAN">🚨 Khẩn cấp</option>
+</select>
+<select value={noticeForm.hien_thi} onChange={(e) => setNoticeForm({ ...noticeForm, hien_thi: e.target.value })} className="p-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold">
+<option value="MO">👁️ Hiển thị cho PH</option>
+<option value="DONG">🙈 Ẩn (lưu nháp)</option>
+</select>
+</div>
+<textarea
+rows={5}
+value={noticeForm.noi_dung}
+onChange={(e) => setNoticeForm({ ...noticeForm, noi_dung: e.target.value })}
+placeholder="Nội dung chi tiết gửi phụ huynh & học sinh lớp..."
+className="w-full p-2.5 text-xs rounded-xl border border-slate-200"
+/>
+{!clsSettings.show_class_notice && (
+<div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+⚠️ Công tắc <b>Thông báo lớp</b> ở phía trên đang TẮT — phụ huynh sẽ chưa thấy cho đến khi bạn bật ON.
+</div>
+)}
+<button type="submit" disabled={savingNotice} className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-sm disabled:opacity-60">
+{savingNotice ? "Đang lưu..." : noticeForm.id ? "💾 Cập nhật thông báo" : `📢 Đăng thông báo cho lớp ${data.gvcn.lop}`}
+</button>
+</form>
+<div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<h3 className="text-sm font-extrabold text-slate-900">Danh sách thông báo lớp {data.gvcn.lop} ({notices.length})</h3>
+{notices.length === 0 ? (
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+Chưa có thông báo nào cho lớp {data.gvcn.lop}. Hãy soạn thông báo ở cột bên trái!
+</div>
+) : (
+<div className="space-y-2.5">
+{notices.map((n) => (
+<div key={n.id} className={`p-3.5 rounded-xl border space-y-1.5 ${n.hien_thi === "DONG" ? "bg-slate-50 border-slate-200 opacity-75" : n.muc_do === "KHAN" ? "bg-rose-50/70 border-rose-200" : n.muc_do === "QUAN_TRONG" ? "bg-amber-50/70 border-amber-200" : "bg-teal-50/50 border-teal-200"}`}>
+<div className="flex flex-wrap items-start justify-between gap-2">
+<div className="flex flex-wrap items-center gap-1.5">
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${n.muc_do === "KHAN" ? "bg-rose-600 text-white" : n.muc_do === "QUAN_TRONG" ? "bg-amber-500 text-white" : "bg-teal-700 text-white"}`}>
+{n.muc_do === "KHAN" ? "🚨 KHẨN" : n.muc_do === "QUAN_TRONG" ? "⭐ QUAN TRỌNG" : "📌 THÔNG BÁO"}
+</span>
+<span className="font-extrabold text-xs text-slate-900">{n.tieu_de}</span>
+</div>
+<div className="flex items-center gap-1">
+<button onClick={() => toggleSingleNotice(n)} className={`px-2 py-1 rounded-lg text-[10px] font-bold ${n.hien_thi === "MO" ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}>
+{n.hien_thi === "MO" ? "👁️ Đang hiện" : "🙈 Đang ẩn"}
+</button>
+<button onClick={() => setNoticeForm({ id: n.id, tieu_de: n.tieu_de, noi_dung: n.noi_dung, muc_do: n.muc_do, hien_thi: n.hien_thi })} className="px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-100 text-sky-800 hover:bg-sky-200">
+✏️ Sửa
+</button>
+<button onClick={() => deleteNotice(n.id)} className="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-700 hover:bg-rose-200">
+🗑️
+</button>
+</div>
+</div>
+<p className="text-xs text-slate-700 whitespace-pre-line">{n.noi_dung}</p>
+<div className="text-[10px] text-slate-400">Đăng lúc {n.ngay_tao} • {n.nguoi_tao}</div>
+</div>
+))}
+</div>
+)}
+</div>
+</div>
+)}
+{subTab === "followup" && (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 className="text-sm font-extrabold text-slate-900">📋 Sổ theo dõi học sinh cần quan tâm / khen thưởng</h3>
+<p className="text-[11px] text-slate-500">
+{latestExam ? `Tự động lọc dựa trên kỳ thi mới nhất: ${latestExam.ten_ky_thi}${prevExam ? ` (so sánh tiến bộ với ${prevExam.ten_ky_thi})` : ""}.` : "Chưa có kỳ thi đang mở — vẫn có thể ghi chú theo dõi từng học sinh."}
+</p>
+</div>
+<input
+value={followSearch}
+onChange={(e) => setFollowSearch(e.target.value)}
+placeholder="🔍 Tìm tên hoặc SBD..."
+className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 w-52"
+/>
+</div>
+<div className="flex flex-wrap gap-2">
+{[
+{ id: "ALL", label: `Tất cả (${analyzedStudents.length})`, cls: "bg-slate-900 text-white" },
+{ id: "HONORS", label: `🏆 Khen thưởng XS/Giỏi (${cntHonors})`, cls: "bg-emerald-600 text-white" },
+{ id: "IMPROVED", label: `📈 Tiến bộ vượt bậc (${cntImproved})`, cls: "bg-sky-600 text-white" },
+{ id: "WEAK", label: `⚠️ Cần quan tâm < 5.0 (${cntWeak})`, cls: "bg-rose-600 text-white" },
+{ id: "NOTED", label: `📝 Đã có ghi chú (${cntNoted})`, cls: "bg-purple-700 text-white" }
+].map((f) => (
+<button
+key={f.id}
+onClick={() => setFollowFilter(f.id)}
+className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${followFilter === f.id ? f.cls + " border-transparent shadow-sm" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"}`}
+>
+{f.label}
+</button>
+))}
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs text-left">
+<thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+<tr>
+<th className="p-2.5">SBD</th>
+<th className="p-2.5">Họ và tên</th>
+<th className="p-2.5 text-center">ĐTB gần nhất</th>
+<th className="p-2.5">Phân loại tự động</th>
+<th className="p-2.5">Ghi chú nội bộ GVCN / Nhận xét PH</th>
+<th className="p-2.5 text-right">Thao tác</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{filteredFollowStudents.map((st) => (
+<tr key={st.ma_hs} className="hover:bg-slate-50">
+<td className="p-2.5 font-extrabold text-indigo-800 whitespace-nowrap">{st.sbd || st.ma_hs}</td>
+<td className="p-2.5 font-bold text-slate-900 whitespace-nowrap">{st.ho_ten}</td>
+<td className="p-2.5 text-center font-extrabold">
+{st.latestAvg !== null ? (
+<span className={st.latestAvg >= 8 ? "text-emerald-700" : st.latestAvg < 5 ? "text-rose-600" : "text-slate-800"}>
+{st.latestAvg.toFixed(2)}
+</span>
+) : "—"}
+</td>
+<td className="p-2.5">
+<div className="flex flex-wrap gap-1">
+{st.isHonors && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">🏆 Khen thưởng</span>}
+{st.isImproved && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">📈 +{st.delta}</span>}
+{st.isWeak && (
+<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+⚠️ {st.weakSubjects.length ? st.weakSubjects.join(", ") : "ĐTB < 5.0"}
+</span>
+)}
+{!st.isHonors && !st.isImproved && !st.isWeak && <span className="text-[11px] text-slate-400">Bình thường</span>}
+</div>
+</td>
+<td className="p-2.5 max-w-xs">
+{st.noteObj?.ghi_chu_noi_bo && (
+<div className="text-[11px] text-slate-700"><span className="font-bold text-purple-700">🔒 Nội bộ:</span> {st.noteObj.ghi_chu_noi_bo}</div>
+)}
+{st.noteObj?.nhan_xet_ph && (
+<div className="text-[11px] text-teal-800 mt-0.5"><span className="font-bold">💬 Gửi PH:</span> {st.noteObj.nhan_xet_ph}</div>
+)}
+{!st.hasNote && <span className="text-[11px] text-slate-400 italic">Chưa có ghi chú</span>}
+</td>
+<td className="p-2.5 text-right whitespace-nowrap">
+<button onClick={() => openNoteEditor(st)} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 font-bold hover:bg-purple-200">
+✏️ Ghi chú
+</button>
+</td>
+</tr>
+))}
+{!filteredFollowStudents.length && (
+<tr><td colSpan="6" className="p-8 text-center text-slate-400">Không có học sinh nào thuộc nhóm lọc này.</td></tr>
+)}
+</tbody>
+</table>
+</div>
+</div>
+)}
+{subTab === "attendance" && (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div className="flex flex-wrap items-center gap-2">
+<h3 className="text-sm font-extrabold text-slate-900">📅 Chuyên cần & Khen thưởng – Kỷ luật</h3>
+<select value={period} onChange={(e) => setPeriod(e.target.value)} className="px-3 py-1.5 text-xs font-extrabold rounded-xl border border-sky-300 bg-sky-50 text-sky-900">
+{PERIODS.map((p) => <option key={p} value={p}>{p}</option>)}
+</select>
+</div>
+<button
+onClick={saveRecordsBatch}
+disabled={savingRecords}
+className={`px-4 py-2 rounded-xl text-xs font-extrabold text-white shadow-sm transition ${dirtyRecords ? "bg-emerald-600 hover:bg-emerald-700 animate-pulse" : "bg-sky-700 hover:bg-sky-800"}`}
+>
+{savingRecords ? "Đang lưu..." : `💾 Lưu bảng ${period}${dirtyRecords ? " *" : ""}`}
+</button>
+</div>
+<div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+<div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100">
+<div className="text-lg font-extrabold text-sky-800">{periodTotals.cp}</div>
+<div className="text-[10px] font-semibold text-sky-700">Buổi nghỉ có phép</div>
+</div>
+<div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100">
+<div className="text-lg font-extrabold text-rose-700">{periodTotals.kp}</div>
+<div className="text-[10px] font-semibold text-rose-700">Buổi nghỉ không phép</div>
+</div>
+<div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100">
+<div className="text-lg font-extrabold text-amber-800">{periodTotals.dm}</div>
+<div className="text-[10px] font-semibold text-amber-700">Lượt đi muộn</div>
+</div>
+<div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100">
+<div className="text-lg font-extrabold text-emerald-700">{periodTotals.kt}</div>
+<div className="text-[10px] font-semibold text-emerald-700">HS được khen thưởng</div>
+</div>
+<div className="p-2.5 rounded-xl bg-orange-50 border border-orange-100">
+<div className="text-lg font-extrabold text-orange-700">{periodTotals.kl}</div>
+<div className="text-[10px] font-semibold text-orange-700">HS cần nhắc nhở/KL</div>
+</div>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs text-left">
+<thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+<tr>
+<th className="p-2">SBD</th>
+<th className="p-2">Họ tên</th>
+<th className="p-2 text-center w-20">Nghỉ CP</th>
+<th className="p-2 text-center w-20">Nghỉ KP</th>
+<th className="p-2 text-center w-20">Đi muộn</th>
+<th className="p-2">Khen thưởng</th>
+<th className="p-2">Kỷ luật / Nhắc nhở</th>
+<th className="p-2">Ghi chú</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{students.map((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const d = recordDrafts[mhs] || { nghi_co_phep: 0, nghi_khong_phep: 0, di_muon: 0, khen_thuong: "", ky_luat: "", ghi_chu: "" };
+return (
+<tr key={st.ma_hs} className="hover:bg-slate-50">
+<td className="p-2 font-extrabold text-indigo-800 whitespace-nowrap">{st.sbd || st.ma_hs}</td>
+<td className="p-2 font-semibold text-slate-900 whitespace-nowrap">{st.ho_ten}</td>
+<td className="p-1.5 text-center">
+<input type="number" min="0" value={d.nghi_co_phep} onChange={(e) => updateDraftField(mhs, "nghi_co_phep", e.target.value)} className="w-16 p-1.5 text-center rounded-lg border border-slate-200 font-bold" />
+</td>
+<td className="p-1.5 text-center">
+<input type="number" min="0" value={d.nghi_khong_phep} onChange={(e) => updateDraftField(mhs, "nghi_khong_phep", e.target.value)} className={`w-16 p-1.5 text-center rounded-lg border font-bold ${Number(d.nghi_khong_phep) > 0 ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200"}`} />
+</td>
+<td className="p-1.5 text-center">
+<input type="number" min="0" value={d.di_muon} onChange={(e) => updateDraftField(mhs, "di_muon", e.target.value)} className="w-16 p-1.5 text-center rounded-lg border border-slate-200 font-bold" />
+</td>
+<td className="p-1.5">
+<input value={d.khen_thuong} onChange={(e) => updateDraftField(mhs, "khen_thuong", e.target.value)} placeholder="VD: Tuyên dương..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
+</td>
+<td className="p-1.5">
+<input value={d.ky_luat} onChange={(e) => updateDraftField(mhs, "ky_luat", e.target.value)} placeholder="VD: Nhắc nhở..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
+</td>
+<td className="p-1.5">
+<input value={d.ghi_chu} onChange={(e) => updateDraftField(mhs, "ghi_chu", e.target.value)} placeholder="Ghi chú thêm..." className="w-full min-w-[120px] p-1.5 rounded-lg border border-slate-200" />
+</td>
+</tr>
+);
+})}
+</tbody>
+</table>
+</div>
+</div>
+)}
+{editNoteSt && (
+<Modal title={`📋 Sổ theo dõi — ${editNoteSt.ho_ten} (${editNoteSt.sbd || editNoteSt.ma_hs})`} onClose={() => setEditNoteSt(null)}>
+<div className="space-y-3 text-xs">
+<div>
+<label className="block font-extrabold text-purple-900 mb-1">🔒 Ghi chú riêng nội bộ GVCN (luôn ẩn với Phụ huynh/HS)</label>
+<textarea
+rows={3}
+value={noteDraft.ghi_chu_noi_bo}
+onChange={(e) => setNoteDraft({ ...noteDraft, ghi_chu_noi_bo: e.target.value })}
+placeholder="Ghi chú riêng để GVCN theo dõi, chuẩn bị trao đổi khi họp phụ huynh..."
+className="w-full p-2.5 rounded-xl border border-purple-200 bg-purple-50/40"
+/>
+</div>
+<div>
+<label className="block font-extrabold text-teal-900 mb-1">
+💬 Nhận xét gửi Phụ huynh {clsSettings.show_parent_notes ? "(Đang BẬT hiển thị)" : "(Đang TẮT — chỉ lưu nháp)"}
+</label>
+<textarea
+rows={3}
+value={noteDraft.nhan_xet_ph}
+onChange={(e) => setNoteDraft({ ...noteDraft, nhan_xet_ph: e.target.value })}
+placeholder="Lời nhận xét / động viên gửi tới phụ huynh và học sinh (chỉ hiện khi bật công tắc 'Nhận xét gửi PH')..."
+className="w-full p-2.5 rounded-xl border border-teal-200 bg-teal-50/40"
+/>
+</div>
+<div className="flex justify-end gap-2 pt-1">
+<button type="button" onClick={() => setEditNoteSt(null)} className="px-4 py-2 rounded-lg bg-slate-100 font-semibold">Hủy</button>
+<button type="button" disabled={savingNote} onClick={saveStudentNote} className="px-4 py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold">
+{savingNote ? "Đang lưu..." : "💾 Lưu ghi chú"}
+</button>
+</div>
+</div>
+</Modal>
 )}
 </div>
 );
