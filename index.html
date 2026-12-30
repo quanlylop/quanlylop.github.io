@@ -1719,6 +1719,8 @@ const [classMgrInitTab, setClassMgrInitTab] = useState("notices");
 const [gvSearch, setGvSearch] = useState("");
 const [gvExamSort, setGvExamSort] = useState("STT"); // "STT" | "RANK_ASC" | "RANK_DESC"
 const [onlyWeak, setOnlyWeak] = useState(false);
+const [weakThreshold, setWeakThreshold] = useState("5");
+const weakNum = (() => { const n = parseFloat(String(weakThreshold).replace(",", ".")); return !isNaN(n) && n >= 0 ? n : 5.0; })();
 const [previewStudent, setPreviewStudent] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
 const [showQr, setShowQr] = useState(false);
@@ -1786,7 +1788,7 @@ const classAvg = rankedList.length ? (rankedList.reduce((a, r) => a + (r.avg || 
 const excellentCount = rankedList.filter((r) => (r.avg || 0) >= 8.0).length;
 const hasWeakSubject = (st) => subjects.some((m) => {
 const v = parseFloat(String(getScore(st.ma_hs, m)).replace(",", "."));
-return !isNaN(v) && v < 5.0;
+return !isNaN(v) && v < weakNum;
 });
 const weakCount = activeExam ? data.students.filter(hasWeakSubject).length : 0;
 const exportClassExcel = () => {
@@ -1907,7 +1909,7 @@ const weakIds = {};
 (data.scores || []).forEach((s) => {
 if (s.ma_ky_thi !== latestEx.ma_ky_thi) return;
 const v = parseFloat(String(s.diem || "").replace(",", "."));
-if (!isNaN(v) && v < 5.0) weakIds[s.ma_hs] = true;
+if (!isNaN(v) && v < weakNum) weakIds[s.ma_hs] = true;
 });
 weakCnt = Object.keys(weakIds).length;
 }
@@ -1918,10 +1920,23 @@ return (
 <span className="text-[11px] font-bold text-slate-700 truncate">📩 Phản hồi chờ</span>
 <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${pendingFb > 0 ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-600"}`}>{pendingFb}</span>
 </button>
-<button onClick={() => jumpMgr("followup")} className={`px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${weakCnt > 0 ? "bg-amber-50 border-amber-200 hover:bg-amber-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
-<span className="text-[11px] font-bold text-slate-700 truncate">⚠️ HS môn &lt; 5.0</span>
+<div onClick={() => jumpMgr("followup")} className={`px-3 py-1.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${weakCnt > 0 ? "bg-amber-50 border-amber-200 hover:bg-amber-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
+<span className="text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 whitespace-nowrap">
+⚠️ HS môn &lt;
+<input
+type="number"
+step="0.5"
+min="0"
+max="10"
+value={weakThreshold}
+onClick={(e) => e.stopPropagation()}
+onChange={(e) => setWeakThreshold(e.target.value)}
+title="Gõ mức điểm cần lọc (VD: 5, 6.5, 8...)"
+className="w-11 px-1 py-0.5 text-center text-[11px] font-extrabold rounded-md border border-amber-300 bg-white text-amber-950 focus:outline-none focus:ring-1 focus:ring-amber-500"
+/>
+</span>
 <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${weakCnt > 0 ? "bg-amber-600 text-white" : "bg-slate-100 text-slate-600"}`}>{weakCnt}</span>
-</button>
+</div>
 <button onClick={() => jumpMgr("attendance")} className={`px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${kpTotal > 0 ? "bg-orange-50 border-orange-200 hover:bg-orange-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
 <span className="text-[11px] font-bold text-slate-700 truncate">🚫 Nghỉ không phép</span>
 <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${kpTotal > 0 ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-600"}`}>{kpTotal}</span>
@@ -1959,6 +1974,8 @@ data={data}
 openExams={openExams}
 setData={setData}
 initialSubTab={classMgrInitTab}
+weakThreshold={weakThreshold}
+setWeakThreshold={setWeakThreshold}
 notify={notify}
 />
 ) : gvTab === "tx" ? (
@@ -2023,13 +2040,22 @@ className="px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-w
 <option value="RANK_ASC">🏆 Hạng lớp: Cao → Thấp</option>
 <option value="RANK_DESC">⬇️ Hạng lớp: Thấp → Cao</option>
 </select>
-<button
-type="button"
-onClick={() => setOnlyWeak((v) => !v)}
-className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${onlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}
->
-⚠️ HS có môn &lt; 5.0 ({weakCount})
+<div className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition ${onlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
+<button type="button" onClick={() => setOnlyWeak((v) => !v)} className="inline-flex items-center gap-1">
+<span>⚠️ HS có môn &lt;</span>
 </button>
+<input
+type="number"
+step="0.5"
+min="0"
+max="10"
+value={weakThreshold}
+onChange={(e) => setWeakThreshold(e.target.value)}
+className={`w-12 px-1.5 py-0.5 text-center text-xs font-extrabold rounded-md border focus:outline-none ${onlyWeak ? "bg-white text-rose-900 border-white" : "bg-white text-rose-900 border-rose-300"}`}
+title="Nhập mức điểm cần lọc"
+/>
+<button type="button" onClick={() => setOnlyWeak((v) => !v)}>({weakCount})</button>
+</div>
 <input
 value={gvSearch}
 onChange={(e) => setGvSearch(e.target.value)}
@@ -2089,7 +2115,7 @@ return (
 const raw = getScore(st.ma_hs, m);
 const up = String(raw || "").trim().toUpperCase();
 const num = parseFloat(String(raw).replace(",", "."));
-const isLow = !isNaN(num) && num < 5.0;
+const isLow = !isNaN(num) && num < weakNum;
 return (
 <td key={m} className={`p-2.5 text-center font-semibold ${isLow ? "text-rose-700 bg-rose-50 font-extrabold" : ""}`}>
 {up === "V" ? <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-extrabold text-[11px]" title="Vắng thi">V</span>
@@ -2188,7 +2214,8 @@ notify={notify}
 </div>
 );
 }
-function GvcnClassManagerPanel({ token, data, openExams, setData, initialSubTab, notify }) {
+function GvcnClassManagerPanel({ token, data, openExams, setData, initialSubTab, weakThreshold = "5", setWeakThreshold, notify }) {
+const weakNum = (() => { const n = parseFloat(String(weakThreshold).replace(",", ".")); return !isNaN(n) && n >= 0 ? n : 5.0; })();
 const [subTab, setSubTab] = useState(initialSubTab || "notices");
 useEffect(() => { if (initialSubTab) setSubTab(initialSubTab); }, [initialSubTab]);
 const [savingCfg, setSavingCfg] = useState(false);
@@ -2304,7 +2331,7 @@ if (rk && rk.avg != null) latestAvg = Number(rk.avg);
 const stScores = (data.scores || []).filter((s) => s.ma_hs === st.ma_hs && s.ma_ky_thi === latestExam.ma_ky_thi);
 stScores.forEach((s) => {
 const v = parseFloat(String(s.diem || "").replace(",", "."));
-if (!isNaN(v) && v < 5.0) weakSubjects.push(`${s.mon_hoc} (${v})`);
+if (!isNaN(v) && v < weakNum) weakSubjects.push(`${s.mon_hoc} (${v})`);
 });
 }
 if (prevExam) {
@@ -2316,7 +2343,7 @@ delta = +(latestAvg - prevAvg).toFixed(2);
 }
 const isHonors = latestAvg !== null && latestAvg >= 8.0 && weakSubjects.length === 0;
 const isImproved = delta !== null && delta >= 0.5;
-const isWeak = weakSubjects.length > 0 || (latestAvg !== null && latestAvg < 5.0);
+const isWeak = weakSubjects.length > 0 || (latestAvg !== null && latestAvg < weakNum);
 const hasNote = !!(noteObj.ghi_chu_noi_bo || noteObj.nhan_xet_ph);
 return { ...st, latestAvg, prevAvg, delta, weakSubjects, isHonors, isImproved, isWeak, hasNote, noteObj };
 });
@@ -2788,7 +2815,7 @@ className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 w-44"
 { id: "ALL", label: `Tất cả (${analyzedStudents.length})`, cls: "bg-slate-900 text-white" },
 { id: "HONORS", label: `🏆 Khen thưởng XS/Giỏi (${cntHonors})`, cls: "bg-emerald-600 text-white" },
 { id: "IMPROVED", label: `📈 Tiến bộ vượt bậc (${cntImproved})`, cls: "bg-sky-600 text-white" },
-{ id: "WEAK", label: `⚠️ Cần quan tâm < 5.0 (${cntWeak})`, cls: "bg-rose-600 text-white" },
+{ id: "WEAK", label: `⚠️ Cần quan tâm < ${weakNum} (${cntWeak})`, cls: "bg-rose-600 text-white" },
 { id: "NOTED", label: `📝 Đã có ghi chú (${cntNoted})`, cls: "bg-purple-700 text-white" }
 ].map((f) => (
 <button
@@ -2830,7 +2857,7 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${followF
 {st.isImproved && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">📈 +{st.delta}</span>}
 {st.isWeak && (
 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
-⚠️ {st.weakSubjects.length ? st.weakSubjects.join(", ") : "ĐTB < 5.0"}
+⚠️ {st.weakSubjects.length ? st.weakSubjects.join(", ") : `ĐTB < ${weakNum}`}
 </span>
 )}
 {!st.isHonors && !st.isImproved && !st.isWeak && <span className="text-[11px] text-slate-400">Bình thường</span>}
@@ -5655,6 +5682,9 @@ const [filterExam, setFilterExam] = useState("CK1");
 const [filterGrade, setFilterGrade] = useState("ALL");
 const [filterClass, setFilterClass] = useState("ALL");
 const [scoreSearch, setScoreSearch] = useState("");
+const [adminOnlyWeak, setAdminOnlyWeak] = useState(false);
+const [adminWeakThreshold, setAdminWeakThreshold] = useState("5");
+const adminWeakNum = (() => { const n = parseFloat(String(adminWeakThreshold).replace(",", ".")); return !isNaN(n) && n >= 0 ? n : 5.0; })();
 const [examSearch, setExamSearch] = useState("");
 const [examGroup, setExamGroup] = useState("HK1"); // "HK1" | "HK2" | "KS9" | "OPEN" | "ALL"
 const [gvcnSearch, setGvcnSearch] = useState("");
@@ -5843,7 +5873,12 @@ const activeSubjects = getExamSubjects(activeExamObj);
 const examRankings = data.rankings?.[activeExamObj?.ma_ky_thi] || {};
 const classes = [...new Set(data.students.map((s) => s.lop).filter(Boolean))];
 const grades = [...new Set(data.students.map((s) => (String(s.lop || "").match(/^(\d+)/) || [])[1]).filter(Boolean))].sort();
-const filteredStudents = data.students.filter((st) => {
+const adminHasWeakSubject = (ma_hs) => activeExamObj && activeSubjects.some((m) => {
+const found = data.scores.find((s) => s.ma_hs === ma_hs && s.ma_ky_thi === activeExamObj.ma_ky_thi && s.mon_hoc === m);
+const v = parseFloat(String(found?.diem || "").replace(",", "."));
+return !isNaN(v) && v < adminWeakNum;
+});
+const baseFilteredStudents = data.students.filter((st) => {
 const g = (String(st.lop || "").match(/^(\d+)/) || [])[1] || "";
 const scope = (activeExamObj?.khoi_ap_dung || "6,7,8,9").split(",").map((x) => x.trim());
 if (g && !scope.includes(g)) return false;
@@ -5852,6 +5887,8 @@ if (filterClass !== "ALL" && st.lop !== filterClass) return false;
 if (scoreSearch.trim() && !(st.sbd + " " + st.ma_hs + " " + st.ho_ten + " " + st.lop).toLowerCase().includes(scoreSearch.trim().toLowerCase())) return false;
 return true;
 });
+const adminWeakCount = baseFilteredStudents.filter((st) => adminHasWeakSubject(st.ma_hs)).length;
+const filteredStudents = adminOnlyWeak ? baseFilteredStudents.filter((st) => adminHasWeakSubject(st.ma_hs)) : baseFilteredStudents;
 const searchedStudents = data.students.filter((st) =>
 (studentClassFilter === "ALL" || st.lop === studentClassFilter) &&
 (st.sbd + " " + st.ma_hs + " " + st.ho_ten + " " + st.lop).toLowerCase().includes(studentSearch.toLowerCase())
@@ -6444,6 +6481,20 @@ onChange={(e) => setScoreSearch(e.target.value)}
 placeholder="🔍 Tìm nhanh tên, SBD..."
 className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white w-44"
 />
+<div className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition ${adminOnlyWeak ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
+<button type="button" onClick={() => setAdminOnlyWeak((v) => !v)}>⚠️ HS môn &lt;</button>
+<input
+type="number"
+step="0.5"
+min="0"
+max="10"
+value={adminWeakThreshold}
+onChange={(e) => setAdminWeakThreshold(e.target.value)}
+title="Gõ mức điểm cần lọc (VD: 5, 6.5, 8...)"
+className="w-12 px-1.5 py-0.5 text-center text-xs font-extrabold rounded-md border border-rose-300 bg-white text-rose-900 focus:outline-none"
+/>
+<button type="button" onClick={() => setAdminOnlyWeak((v) => !v)}>({adminWeakCount})</button>
+</div>
 </div>
 <div className="flex flex-wrap gap-2">
 <button onClick={downloadScoreTemplate} className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200">
