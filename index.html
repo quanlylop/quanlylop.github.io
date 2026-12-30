@@ -3723,7 +3723,7 @@ const st = stMap[String(a.ma_hs || "").toUpperCase()];
 return (
 <tr key={a.id} className="hover:bg-slate-50">
 <td className="p-2 whitespace-nowrap">
-<div className="font-bold text-slate-800">{a.ngay}</div>
+<div className="font-bold text-slate-800">{formatViDateLabel(a.ngay, false)}</div>
 <div className="text-[10px] text-slate-400">{a.tuan} • {a.thang}</div>
 </td>
 <td className="p-2 whitespace-nowrap font-bold text-indigo-900">{st ? st.ho_ten : a.ma_hs}</td>
@@ -4030,7 +4030,7 @@ th { background: #f1f5f9; font-weight: bold; text-align: center; }
 <h2>V. BIÊN BẢN HỌP PHHS & NHẬT KÝ LIÊN HỆ GIA ĐÌNH</h2>
 <table>
 <thead><tr><th style="width:12%">Ngày</th><th style="width:15%">Hình thức</th><th style="width:20%">Tiêu đề / Sĩ số</th><th style="width:28%">Nội dung chính</th><th>Ý kiến PH & Phối hợp</th></tr></thead>
-<tbody>${meetings.length ? meetings.map((m) => `<tr><td>${escHtml(m.ngay)}</td><td>${m.loai === "HOP_PH" ? "Họp PHHS" : "Liên hệ riêng"}</td><td><b>${escHtml(m.tieu_de)}</b>${m.si_so_tham_du ? "<br/>Tham dự: " + escHtml(m.si_so_tham_du) : ""}</td><td>${escHtml(m.noi_dung)}</td><td>${escHtml(m.y_kien_ph)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa có biên bản</td></tr>`}</tbody>
+<tbody>${meetings.length ? meetings.map((m) => `<tr><td>${escHtml(formatViDateLabel(m.ngay, false))}</td><td>${m.loai === "HOP_PH" ? "Họp PHHS" : "Liên hệ riêng"}</td><td><b>${escHtml(m.tieu_de)}</b>${m.si_so_tham_du ? "<br/>Tham dự: " + escHtml(m.si_so_tham_du) : ""}</td><td>${escHtml(m.noi_dung)}</td><td>${escHtml(m.y_kien_ph)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa có biên bản</td></tr>`}</tbody>
 </table>
 <h2>VI. TỔNG HỢP TÌNH HÌNH LỚP & XẾP LOẠI RÈN LUYỆN (THÔNG TƯ 22)</h2>
 <div class="meta-box">
@@ -4642,7 +4642,7 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 {m.loai === "HOP_PH" ? "🏫 Họp PHHS" : "📞 Liên hệ riêng"}
 </span>
 <b className="text-slate-900 ml-1.5">{m.tieu_de}</b>
-<span className="text-[10px] text-slate-400 ml-1.5">({m.ngay}{m.si_so_tham_du ? ` • Tham dự: ${m.si_so_tham_du}` : ""})</span>
+<span className="text-[10px] text-slate-400 ml-1.5">({formatViDateLabel(m.ngay, false)}{m.si_so_tham_du ? ` • Tham dự: ${m.si_so_tham_du}` : ""})</span>
 </div>
 <div className="flex gap-1">
 <button onClick={() => setMeetingForm(m)} className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">✏️ Sửa</button>
