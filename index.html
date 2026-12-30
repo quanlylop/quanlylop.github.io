@@ -1955,61 +1955,6 @@ title="Sổ chủ nhiệm điện tử — 100% nội bộ, chỉ riêng GVCN th
 </button>
 </div>
 </div>
-{gvTab === "exams" && (() => {
-const pendingFb = (data.feedbacks || []).filter((f) => f.trang_thai !== "DA_XU_LY").length;
-const openNoticeCnt = (data.class_notices || []).filter((n) => n.hien_thi === "MO").length;
-const kpTotal = (data.class_records || []).reduce((acc, r) => acc + (Number(r.nghi_khong_phep) || 0), 0);
-const actCnt = (data.activity_logs || []).length;
-const latestEx = openExams && openExams.length > 0 ? openExams[openExams.length - 1] : null;
-let weakCnt = 0;
-if (latestEx) {
-const weakIds = {};
-(data.scores || []).forEach((s) => {
-if (s.ma_ky_thi !== latestEx.ma_ky_thi) return;
-const v = parseFloat(String(s.diem || "").replace(",", "."));
-if (!isNaN(v) && v < weakNum) weakIds[s.ma_hs] = true;
-});
-weakCnt = Object.keys(weakIds).length;
-}
-const jumpMgr = (st) => { setClassMgrInitTab(st); setGvTab("class_mgr"); };
-return (
-<div className="grid grid-cols-2 sm:grid-cols-5 gap-2 no-print">
-<button onClick={() => setShowGvFeedback(true)} className={`px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${pendingFb > 0 ? "bg-rose-50 border-rose-200 hover:bg-rose-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
-<span className="text-[11px] font-bold text-slate-700 truncate">📩 Phản hồi chờ</span>
-<span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${pendingFb > 0 ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-600"}`}>{pendingFb}</span>
-</button>
-<div onClick={() => jumpMgr("followup")} className={`px-3 py-1.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-1.5 ${weakCnt > 0 ? "bg-amber-50 border-amber-200 hover:bg-amber-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
-<span className="text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 whitespace-nowrap">
-⚠️ HS môn &lt;
-<input
-type="number"
-step="0.5"
-min="0"
-max="10"
-value={weakThreshold}
-onClick={(e) => e.stopPropagation()}
-onChange={(e) => setWeakThreshold(e.target.value)}
-title="Gõ mức điểm cần lọc (VD: 5, 6.5, 8...)"
-className="w-11 px-1 py-0.5 text-center text-[11px] font-extrabold rounded-md border border-amber-300 bg-white text-amber-950 focus:outline-none focus:ring-1 focus:ring-amber-500"
-/>
-</span>
-<span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${weakCnt > 0 ? "bg-amber-600 text-white" : "bg-slate-100 text-slate-600"}`}>{weakCnt}</span>
-</div>
-<button onClick={() => jumpMgr("attendance")} className={`px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${kpTotal > 0 ? "bg-orange-50 border-orange-200 hover:bg-orange-100" : "bg-white border-slate-200 hover:bg-slate-50"}`}>
-<span className="text-[11px] font-bold text-slate-700 truncate">🚫 Nghỉ không phép</span>
-<span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${kpTotal > 0 ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-600"}`}>{kpTotal}</span>
-</button>
-<button onClick={() => jumpMgr("notices")} className="px-3 py-2 rounded-xl border bg-white border-slate-200 hover:bg-teal-50 hover:border-teal-200 text-left transition flex items-center justify-between gap-2">
-<span className="text-[11px] font-bold text-slate-700 truncate">📢 Thông báo mở</span>
-<span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-teal-100 text-teal-800">{openNoticeCnt}</span>
-</button>
-<button onClick={() => jumpMgr("activity")} className="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border bg-white border-slate-200 hover:bg-amber-50 hover:border-amber-200 text-left transition flex items-center justify-between gap-2">
-<span className="text-[11px] font-bold text-slate-700 truncate">🌟 Thi đua hoạt động</span>
-<span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">{actCnt}</span>
-</button>
-</div>
-);
-})()}
 {gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking !== false ? (
 <GvcnClassRankingView
 data={data}
@@ -2723,6 +2668,7 @@ const toggleItems = [
 { key: "show_timetable", icon: "🗓️", label: "Thời khóa biểu", desc: "Hiện tab Thời khóa biểu riêng bên tài khoản HS/PH" }
 ];
 const onCount = toggleItems.filter((it) => !!clsSettings[it.key]).length;
+const totalKpAll = recordsList.reduce((acc, r) => acc + (Number(r.nghi_khong_phep) || 0), 0);
 return (
 <div className="space-y-3.5">
 <div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -2743,7 +2689,7 @@ className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${subTab ==
 onClick={() => setSubTab("attendance")}
 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${subTab === "attendance" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📅 Chuyên cần
+📅 Chuyên cần{totalKpAll > 0 ? ` (${totalKpAll} KP)` : ""}
 </button>
 <button
 onClick={() => setSubTab("activity")}
