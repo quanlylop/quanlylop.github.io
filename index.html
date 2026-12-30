@@ -3159,12 +3159,7 @@ const rankedTeams = [...teamStats].sort((a, b) => b.net - a.net || b.cong - a.co
 const topIndividuals = Object.entries(studentNet)
 .filter(([, net]) => net > 0)
 .sort((a, b) => b[1] - a[1])
-.slice(0, 6)
-.map(([k, net]) => ({ name: stMap[k]?.ho_ten || k, net }));
-const needRemind = Object.entries(studentNet)
-.filter(([, net]) => net < 0)
-.sort((a, b) => a[1] - b[1])
-.slice(0, 5)
+.slice(0, 8)
 .map(([k, net]) => ({ name: stMap[k]?.ho_ten || k, net }));
 const openNotices = (data.class_notices || []).filter((n) => n.hien_thi === "MO").slice(0, 3);
 const duty = data.class_duty_roster;
@@ -3227,18 +3222,6 @@ return (
 <p className="text-sm text-indigo-200 italic">Chưa có lượt cộng điểm trong tuần/tháng này.</p>
 )}
 </div>
-{needRemind.length > 0 && (
-<div className="pt-3 border-t border-white/15">
-<h3 className="text-sm font-extrabold text-rose-300 mb-2">⚠️ CẦN CỐ GẮNG RÈN LUYỆN NỀ NẾP HƠN</h3>
-<div className="flex flex-wrap gap-2">
-{needRemind.map((st, i) => (
-<span key={i} className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-xs font-bold">
-{st.name} ({st.net}đ)
-</span>
-))}
-</div>
-</div>
-)}
 </div>
 <div className="bg-white/10 backdrop-blur border border-white/15 rounded-3xl p-5 space-y-3">
 <h2 className="text-lg font-extrabold text-cyan-300">🧹 LỊCH TRỰC NHẬT ({duty?.current_week || "Tuần tới"})</h2>
