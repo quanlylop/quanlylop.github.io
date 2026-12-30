@@ -2677,22 +2677,20 @@ const todayStr = new Date().toISOString().slice(0, 10);
 const curMonth = "Tháng " + (new Date().getMonth() + 1);
 const MONTHS = ["Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12", "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5"];
 const WEEKS = Array.from({ length: 35 }, (_, i) => `Tuần ${i + 1}`);
-const PRESETS_CONG = [
-{ label: "Phát biểu xây dựng bài (+2)", text: "Phát biểu xây dựng bài", pts: 2 },
-{ label: "Giúp đỡ bạn bè (+3)", text: "Giúp đỡ bạn bè trong học tập/sinh hoạt", pts: 3 },
-{ label: "Trực nhật / Vệ sinh tốt (+2)", text: "Trực nhật sạch đẹp, giữ gìn vệ sinh lớp", pts: 2 },
-{ label: "Tham gia phong trào / Văn nghệ / TDTT (+5)", text: "Tích cực tham gia phong trào / Văn nghệ / TDTT", pts: 5 },
-{ label: "Việc tốt / Nhặt được của rơi (+5)", text: "Làm việc tốt / Nhặt được của rơi trả người mất", pts: 5 },
-{ label: "Hoàn thành tốt nhiệm vụ lớp (+3)", text: "Hoàn thành xuất sắc nhiệm vụ lớp giao", pts: 3 }
+const FALLBACK_PRESETS = [
+{ id: "p_c1", loai: "CONG", noi_dung: "Phát biểu xây dựng bài", diem: 2 },
+{ id: "p_c2", loai: "CONG", noi_dung: "Giúp đỡ bạn bè trong học tập/sinh hoạt", diem: 3 },
+{ id: "p_c3", loai: "CONG", noi_dung: "Trực nhật sạch đẹp, giữ gìn vệ sinh lớp", diem: 2 },
+{ id: "p_c4", loai: "CONG", noi_dung: "Tích cực tham gia phong trào / Văn nghệ / TDTT", diem: 5 },
+{ id: "p_c5", loai: "CONG", noi_dung: "Làm việc tốt / Nhặt được của rơi trả người mất", diem: 5 },
+{ id: "p_c6", loai: "CONG", noi_dung: "Hoàn thành xuất sắc nhiệm vụ lớp giao", diem: 3 },
+{ id: "p_t1", loai: "TRU", noi_dung: "Đi học muộn", diem: 2 },
+{ id: "p_t2", loai: "TRU", noi_dung: "Chưa mặc đúng đồng phục / quên khăn quàng", diem: 2 },
+{ id: "p_t3", loai: "TRU", noi_dung: "Nói chuyện riêng / mất trật tự trong giờ", diem: 2 },
+{ id: "p_t4", loai: "TRU", noi_dung: "Chưa hoàn thành trực nhật / xả rác", diem: 3 },
+{ id: "p_t5", loai: "TRU", noi_dung: "Không chuẩn bị bài / quên đồ dùng học tập", diem: 2 }
 ];
-const PRESETS_TRU = [
-{ label: "Đi học muộn (-2)", text: "Đi học muộn", pts: 2 },
-{ label: "Quên đồng phục / khăn quàng (-2)", text: "Chưa mặc đúng đồng phục / quên khăn quàng", pts: 2 },
-{ label: "Mất trật tự trong giờ (-2)", text: "Nói chuyện riêng / mất trật tự trong giờ", pts: 2 },
-{ label: "Chưa trực nhật / Vi phạm vệ sinh (-3)", text: "Chưa hoàn thành trực nhật / xả rác", pts: 3 },
-{ label: "Quên sách vở / đồ dùng (-2)", text: "Không chuẩn bị bài / quên đồ dùng học tập", pts: 2 }
-];
-const [viewMode, setViewMode] = useState("log");
+const [viewMode, setViewMode] = useState("log"); // "log" | "summary" | "setup"
 const [ngay, setNgay] = useState(todayStr);
 const [tuan, setTuan] = useState("Tuần 1");
 const [thang, setThang] = useState(MONTHS.includes(curMonth) ? curMonth : "Tháng 9");
@@ -2702,10 +2700,15 @@ const [diem, setDiem] = useState(2);
 const [selectedIds, setSelectedIds] = useState([]);
 const [stSearch, setStSearch] = useState("");
 const [saving, setSaving] = useState(false);
+const [presetForm, setPresetForm] = useState({ id: "", loai: "CONG", noi_dung: "", diem: 2 });
+const [savingPreset, setSavingPreset] = useState(false);
 const [filterMonth, setFilterMonth] = useState(MONTHS.includes(curMonth) ? curMonth : "ALL");
 const [filterWeek, setFilterWeek] = useState("ALL");
 const students = data.students || [];
 const logs = data.activity_logs || [];
+const presets = (data.activity_presets && data.activity_presets.length > 0) ? data.activity_presets : FALLBACK_PRESETS;
+const presetsCong = presets.filter((p) => p.loai !== "TRU");
+const presetsTru = presets.filter((p) => p.loai === "TRU");
 const stMap = {};
 students.forEach((s) => { stMap[String(s.ma_hs || "").toUpperCase()] = s; });
 const handleDateChange = (val) => {
@@ -2721,7 +2724,7 @@ setSelectedIds((prev) => prev.includes(mhs) ? prev.filter((x) => x !== mhs) : [.
 };
 const submitActivity = async (e) => {
 e.preventDefault();
-if (!selectedIds.length) return notify("Vui lòng tích chọn ít nhất 1 học sinh.", "err");
+if (!selectedIds.length) return notify("Vui lòng tích chọn ít nhất 1 học sinh ở cột bên trái.", "err");
 if (!noiDung.trim()) return notify("Vui lòng chọn hoặc nhập nội dung hoạt động.", "err");
 setSaving(true);
 const res = await api("/api/gvcn/activity-logs/add", {
@@ -2756,6 +2759,44 @@ if (res.ok) {
 setData((prev) => ({ ...prev, activity_logs: res.data.activity_logs }));
 notify("🗑️ Đã xóa lượt ghi nhận!");
 } else notify(res.data?.error || "Lỗi xóa", "err");
+};
+const savePresetsList = async (nextList, okMsg, resetDefault = false) => {
+setSavingPreset(true);
+const res = await api("/api/gvcn/activity-presets/save", {
+method: "POST",
+body: JSON.stringify(resetDefault ? { reset_default: true } : { presets: nextList })
+}, token);
+setSavingPreset(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, activity_presets: res.data.activity_presets }));
+notify(okMsg);
+return true;
+}
+notify(res.data?.error || "Lỗi lưu danh mục hoạt động", "err");
+return false;
+};
+const submitPresetForm = async (e) => {
+e.preventDefault();
+const text = presetForm.noi_dung.trim();
+if (!text) return notify("Vui lòng nhập tên/nội dung hoạt động.", "err");
+const pts = Math.max(1, Math.abs(parseInt(presetForm.diem, 10) || 1));
+let nextList;
+if (presetForm.id) {
+nextList = presets.map((p) => p.id === presetForm.id ? { ...p, loai: presetForm.loai, noi_dung: text, diem: pts } : p);
+} else {
+nextList = [...presets, { id: "p_" + Date.now(), loai: presetForm.loai, noi_dung: text, diem: pts }];
+}
+const ok = await savePresetsList(nextList, presetForm.id ? "✅ Đã cập nhật hoạt động!" : "✅ Đã thêm hoạt động mới!");
+if (ok) setPresetForm({ id: "", loai: presetForm.loai, noi_dung: "", diem: 2 });
+};
+const deletePresetItem = async (id) => {
+if (!window.confirm("Xóa hoạt động này khỏi danh mục chọn nhanh?")) return;
+const nextList = presets.filter((p) => p.id !== id);
+await savePresetsList(nextList, "🗑️ Đã xóa hoạt động khỏi danh mục!");
+};
+const resetPresetsDefault = async () => {
+if (!window.confirm("Khôi phục danh mục hoạt động về bộ mặc định ban đầu?")) return;
+await savePresetsList([], "↺ Đã khôi phục danh mục hoạt động mặc định!", true);
 };
 const filteredLogs = logs.filter((a) => {
 if (filterMonth !== "ALL" && a.thang !== filterMonth) return false;
@@ -2807,7 +2848,11 @@ return (
 <button onClick={() => setViewMode("summary")} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${viewMode === "summary" ? "bg-emerald-700 text-white shadow-sm" : "bg-emerald-50 text-emerald-900 hover:bg-emerald-100"}`}>
 🏆 Tổng kết Thi đua Tháng ({summaryRows.filter((r) => r.isRewardSuggested).length} đề xuất khen)
 </button>
+<button onClick={() => setViewMode("setup")} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${viewMode === "setup" ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+⚙️ Thiết lập hoạt động ({presets.length})
+</button>
 </div>
+{viewMode !== "setup" && (
 <div className="flex flex-wrap items-center gap-2">
 <select value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} className="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 text-amber-950">
 <option value="ALL">Tất cả các tháng</option>
@@ -2823,95 +2868,130 @@ return (
 </button>
 )}
 </div>
+)}
 </div>
 {viewMode === "log" ? (
+<div className="space-y-4">
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-<form onSubmit={submitActivity} className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit">
-<h3 className="text-sm font-extrabold text-slate-900">⚡ Ghi nhận hoạt động trong Ngày / Tuần</h3>
-<div className="grid grid-cols-3 gap-2">
+<div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<div className="flex items-center justify-between gap-2">
+<h3 className="text-sm font-extrabold text-slate-900">👥 Danh sách học sinh lớp {data.gvcn.lop}</h3>
+<span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900">
+{selectedIds.length}/{students.length} đã chọn
+</span>
+</div>
+<div className="flex items-center gap-2">
+<input
+value={stSearch}
+onChange={(e) => setStSearch(e.target.value)}
+placeholder="🔍 Tìm nhanh họ tên hoặc SBD..."
+className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white"
+/>
+<button type="button" onClick={() => setSelectedIds(filteredSelectStudents.map((s) => s.ma_hs))} className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 whitespace-nowrap">
+Chọn hết
+</button>
+{selectedIds.length > 0 && (
+<button type="button" onClick={() => setSelectedIds([])} className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 whitespace-nowrap">
+Bỏ chọn
+</button>
+)}
+</div>
+<div className="max-h-[430px] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+{filteredSelectStudents.map((st, idx) => {
+const checked = selectedIds.includes(st.ma_hs);
+return (
+<label
+key={st.ma_hs}
+className={`flex items-center justify-between gap-2 px-3 py-2 cursor-pointer text-xs transition ${checked ? "bg-amber-50 font-extrabold text-amber-950" : "bg-white hover:bg-slate-50 text-slate-800"}`}
+>
+<div className="flex items-center gap-2.5 min-w-0">
+<input type="checkbox" checked={checked} onChange={() => toggleSelectSt(st.ma_hs)} className="w-4 h-4 rounded accent-amber-600 shrink-0" />
+<span className="text-[11px] text-slate-400 w-5 shrink-0">{idx + 1}.</span>
+<span className="truncate">{st.ho_ten}</span>
+</div>
+<span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded shrink-0">{st.sbd || st.ma_hs}</span>
+</label>
+);
+})}
+{!filteredSelectStudents.length && (
+<div className="p-6 text-center text-xs text-slate-400">Không tìm thấy học sinh phù hợp.</div>
+)}
+</div>
+</div>
+<form onSubmit={submitActivity} className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3.5 h-fit">
+<div className="flex items-center justify-between gap-2">
+<h3 className="text-sm font-extrabold text-slate-900">⚡ Chọn hoạt động, điểm (+/-) & thời gian</h3>
+<button type="button" onClick={() => setViewMode("setup")} className="text-[11px] font-bold text-sky-700 hover:underline">
+⚙️ Thêm/Sửa danh mục
+</button>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
 <div>
-<label className="block text-[10px] font-bold text-slate-500 mb-0.5">Ngày</label>
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Ngày thực hiện</label>
 <input type="date" value={ngay} onChange={(e) => handleDateChange(e.target.value)} className="w-full p-2 text-xs rounded-xl border border-slate-200 font-semibold" />
 </div>
 <div>
-<label className="block text-[10px] font-bold text-slate-500 mb-0.5">Tuần</label>
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Tuần</label>
 <select value={tuan} onChange={(e) => setTuan(e.target.value)} className="w-full p-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold">
 {WEEKS.map((w) => <option key={w} value={w}>{w}</option>)}
 </select>
 </div>
 <div>
-<label className="block text-[10px] font-bold text-slate-500 mb-0.5">Tháng tổng kết</label>
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Tháng tổng kết</label>
 <select value={thang} onChange={(e) => setThang(e.target.value)} className="w-full p-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold">
 {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
 </select>
 </div>
 </div>
-<div className="grid grid-cols-2 gap-2">
-<button type="button" onClick={() => setLoai("CONG")} className={`py-2 rounded-xl text-xs font-extrabold border transition ${loai === "CONG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200"}`}>
+<div className="grid grid-cols-2 gap-2.5">
+<button type="button" onClick={() => setLoai("CONG")} className={`py-2.5 rounded-xl text-xs font-extrabold border transition ${loai === "CONG" ? "bg-emerald-600 text-white border-emerald-600 shadow-sm" : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"}`}>
 🌟 Cộng điểm (Khen thưởng)
 </button>
-<button type="button" onClick={() => setLoai("TRU")} className={`py-2 rounded-xl text-xs font-extrabold border transition ${loai === "TRU" ? "bg-rose-600 text-white border-rose-600" : "bg-rose-50 text-rose-800 border-rose-200"}`}>
+<button type="button" onClick={() => setLoai("TRU")} className={`py-2.5 rounded-xl text-xs font-extrabold border transition ${loai === "TRU" ? "bg-rose-600 text-white border-rose-600 shadow-sm" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
 ⚠️ Trừ điểm (Nhắc nhở)
 </button>
 </div>
-<div className="space-y-1">
-<div className="text-[10px] font-bold text-slate-500 uppercase">Chọn nhanh hoạt động:</div>
+<div className="space-y-1.5">
+<div className="text-[10px] font-bold text-slate-500 uppercase">Chọn nhanh từ danh mục hoạt động đã thiết lập:</div>
 <div className="flex flex-wrap gap-1.5">
-{(loai === "CONG" ? PRESETS_CONG : PRESETS_TRU).map((p, i) => (
+{(loai === "CONG" ? presetsCong : presetsTru).map((p) => (
 <button
-key={i}
+key={p.id}
 type="button"
-onClick={() => { setNoiDung(p.text); setDiem(p.pts); }}
-className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${loai === "CONG" ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}
+onClick={() => { setNoiDung(p.noi_dung); setDiem(p.diem); }}
+className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${noiDung === p.noi_dung ? (loai === "CONG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-rose-600 text-white border-rose-600") : (loai === "CONG" ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100")}`}
 >
-{p.label}
+{p.noi_dung} ({loai === "CONG" ? `+${p.diem}` : `-${p.diem}`})
 </button>
 ))}
+{(loai === "CONG" ? presetsCong : presetsTru).length === 0 && (
+<span className="text-xs text-slate-400 italic">Chưa có mục nào — bấm "⚙️ Thiết lập hoạt động" để thêm.</span>
+)}
 </div>
 </div>
-<div className="grid grid-cols-4 gap-2">
+<div className="grid grid-cols-4 gap-2.5">
 <div className="col-span-3">
-<label className="block text-[10px] font-bold text-slate-500 mb-0.5">Nội dung hoạt động*</label>
-<input value={noiDung} onChange={(e) => setNoiDung(e.target.value)} placeholder="VD: Tham gia văn nghệ 20/11..." className="w-full p-2 text-xs rounded-xl border border-slate-200" />
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Nội dung hoạt động*</label>
+<input value={noiDung} onChange={(e) => setNoiDung(e.target.value)} placeholder="Chọn nhanh ở trên hoặc tự gõ hoạt động..." className="w-full p-2.5 text-xs rounded-xl border border-slate-200" />
 </div>
 <div>
-<label className="block text-[10px] font-bold text-slate-500 mb-0.5">Số điểm</label>
-<input type="number" min="1" max="50" value={diem} onChange={(e) => setDiem(e.target.value)} className={`w-full p-2 text-xs text-center font-extrabold rounded-xl border ${loai === "CONG" ? "border-emerald-300 text-emerald-700 bg-emerald-50" : "border-rose-300 text-rose-700 bg-rose-50"}`} />
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Điểm ({loai === "CONG" ? "+" : "-"})</label>
+<input type="number" min="1" max="50" value={diem} onChange={(e) => setDiem(e.target.value)} className={`w-full p-2.5 text-xs text-center font-extrabold rounded-xl border ${loai === "CONG" ? "border-emerald-300 text-emerald-700 bg-emerald-50" : "border-rose-300 text-rose-700 bg-rose-50"}`} />
 </div>
 </div>
-<div className="space-y-1.5">
-<div className="flex items-center justify-between gap-2">
-<span className="text-[11px] font-extrabold text-slate-700">Chọn học sinh ({selectedIds.length} đã chọn):</span>
-<div className="flex gap-1.5">
-<button type="button" onClick={() => setSelectedIds(students.map((s) => s.ma_hs))} className="text-[10px] font-bold text-sky-700 hover:underline">Chọn cả lớp</button>
-{selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="text-[10px] font-bold text-rose-600 hover:underline">Bỏ chọn</button>}
-</div>
-</div>
-<input value={stSearch} onChange={(e) => setStSearch(e.target.value)} placeholder="🔍 Lọc nhanh tên / SBD..." className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200" />
-<div className="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1 bg-slate-50/50">
-{filteredSelectStudents.map((st) => {
-const checked = selectedIds.includes(st.ma_hs);
-return (
-<label key={st.ma_hs} className={`flex items-center gap-1.5 p-1.5 rounded-lg cursor-pointer text-[11px] border ${checked ? "bg-amber-100 border-amber-300 font-bold text-amber-950" : "bg-white border-slate-100 hover:bg-slate-50"}`}>
-<input type="checkbox" checked={checked} onChange={() => toggleSelectSt(st.ma_hs)} className="rounded" />
-<span className="truncate">{st.ho_ten}</span>
-</label>
-);
-})}
-</div>
-</div>
-<button type="submit" disabled={saving} className={`w-full py-2.5 rounded-xl text-white text-xs font-extrabold shadow-sm transition ${loai === "CONG" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}`}>
-{saving ? "Đang lưu..." : `💾 Ghi nhận (${loai === "CONG" ? "+" : "-"}${Math.abs(parseInt(diem, 10) || 1)}đ) cho ${selectedIds.length} học sinh`}
+<button type="submit" disabled={saving} className={`w-full py-3 rounded-xl text-white text-xs font-extrabold shadow-sm transition ${loai === "CONG" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}`}>
+{saving ? "Đang lưu..." : `💾 Ghi nhận (${loai === "CONG" ? "+" : "-"}${Math.abs(parseInt(diem, 10) || 1)}đ) cho ${selectedIds.length} học sinh đã chọn`}
 </button>
 </form>
-<div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+</div>
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
 <h3 className="text-sm font-extrabold text-slate-900">📜 Nhật ký hoạt động Ngày / Tuần ({filteredLogs.length} lượt)</h3>
 {filteredLogs.length === 0 ? (
-<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+<div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
 Chưa có lượt ghi nhận thi đua hoạt động nào trong bộ lọc này.
 </div>
 ) : (
-<div className="overflow-x-auto max-h-[540px] overflow-y-auto">
+<div className="overflow-x-auto max-h-[380px] overflow-y-auto">
 <table className="w-full text-xs text-left">
 <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200 sticky top-0">
 <tr>
@@ -2946,6 +3026,101 @@ return (
 </table>
 </div>
 )}
+</div>
+</div>
+) : viewMode === "setup" ? (
+<div className="space-y-4">
+<form onSubmit={submitPresetForm} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 className="text-sm font-extrabold text-slate-900">
+{presetForm.id ? "✏️ Chỉnh sửa hoạt động thi đua" : "➕ Thêm hoạt động thi đua mới vào danh mục lớp " + data.gvcn.lop}
+</h3>
+<p className="text-[11px] text-slate-500">Các hoạt động thiết lập ở đây sẽ xuất hiện thành nút chọn nhanh khi ghi nhận điểm thi đua hàng ngày/tuần.</p>
+</div>
+<div className="flex items-center gap-2">
+{presetForm.id && (
+<button type="button" onClick={() => setPresetForm({ id: "", loai: "CONG", noi_dung: "", diem: 2 })} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+Hủy sửa
+</button>
+)}
+<button type="button" disabled={savingPreset} onClick={resetPresetsDefault} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100">
+↺ Khôi phục mặc định
+</button>
+</div>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+<div className="sm:col-span-3">
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Loại điểm</label>
+<select value={presetForm.loai} onChange={(e) => setPresetForm({ ...presetForm, loai: e.target.value })} className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white font-bold">
+<option value="CONG">🌟 Cộng điểm (Khen thưởng)</option>
+<option value="TRU">⚠️ Trừ điểm (Nhắc nhở)</option>
+</select>
+</div>
+<div className="sm:col-span-5">
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Tên / Nội dung hoạt động*</label>
+<input
+value={presetForm.noi_dung}
+onChange={(e) => setPresetForm({ ...presetForm, noi_dung: e.target.value })}
+placeholder="VD: Trực nhật xuất sắc, Đạt giải thể thao, Quên thẻ học sinh..."
+className="w-full p-2.5 text-xs rounded-xl border border-slate-200"
+/>
+</div>
+<div className="sm:col-span-2">
+<label className="block text-[10px] font-bold text-slate-500 mb-1">Số điểm mặc định</label>
+<input
+type="number"
+min="1"
+max="50"
+value={presetForm.diem}
+onChange={(e) => setPresetForm({ ...presetForm, diem: e.target.value })}
+className="w-full p-2.5 text-xs text-center font-extrabold rounded-xl border border-slate-200"
+/>
+</div>
+<div className="sm:col-span-2">
+<button type="submit" disabled={savingPreset} className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm">
+{savingPreset ? "Đang lưu..." : presetForm.id ? "💾 Lưu sửa" : "➕ Thêm mới"}
+</button>
+</div>
+</div>
+</form>
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div className="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-2.5">
+<h4 className="text-xs font-extrabold text-emerald-900">🌟 Danh mục Cộng điểm / Khen thưởng ({presetsCong.length})</h4>
+<div className="divide-y divide-slate-100">
+{presetsCong.map((p) => (
+<div key={p.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+<div className="min-w-0">
+<span className="font-semibold text-slate-800">{p.noi_dung}</span>
+<span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">+{p.diem}đ</span>
+</div>
+<div className="flex items-center gap-1 shrink-0">
+<button onClick={() => setPresetForm({ id: p.id, loai: p.loai, noi_dung: p.noi_dung, diem: p.diem })} className="px-2 py-1 rounded-lg bg-sky-50 text-sky-800 hover:bg-sky-100 font-bold text-[10px]">✏️ Sửa</button>
+<button onClick={() => deletePresetItem(p.id)} className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[10px]">🗑️ Xóa</button>
+</div>
+</div>
+))}
+{!presetsCong.length && <p className="text-xs text-slate-400 italic py-4 text-center">Chưa có mục cộng điểm nào.</p>}
+</div>
+</div>
+<div className="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-2.5">
+<h4 className="text-xs font-extrabold text-rose-900">⚠️ Danh mục Trừ điểm / Nhắc nhở ({presetsTru.length})</h4>
+<div className="divide-y divide-slate-100">
+{presetsTru.map((p) => (
+<div key={p.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+<div className="min-w-0">
+<span className="font-semibold text-slate-800">{p.noi_dung}</span>
+<span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">-{p.diem}đ</span>
+</div>
+<div className="flex items-center gap-1 shrink-0">
+<button onClick={() => setPresetForm({ id: p.id, loai: p.loai, noi_dung: p.noi_dung, diem: p.diem })} className="px-2 py-1 rounded-lg bg-sky-50 text-sky-800 hover:bg-sky-100 font-bold text-[10px]">✏️ Sửa</button>
+<button onClick={() => deletePresetItem(p.id)} className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[10px]">🗑️ Xóa</button>
+</div>
+</div>
+))}
+{!presetsTru.length && <p className="text-xs text-slate-400 italic py-4 text-center">Chưa có mục trừ điểm nào.</p>}
+</div>
+</div>
 </div>
 </div>
 ) : (
