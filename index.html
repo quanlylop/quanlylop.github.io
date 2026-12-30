@@ -1937,44 +1937,6 @@ return (
 </div>
 );
 })()}
-{(() => {
-const now = new Date();
-const curM = now.getMonth() + 1;
-const curD = now.getDate();
-const bdays = (data.students || [])
-.map((st) => {
-const s = String(st.ngay_sinh || "").trim();
-let dd = 0, mm = 0;
-let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
-if (m) { dd = parseInt(m[1], 10); mm = parseInt(m[2], 10); }
-else if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { mm = parseInt(m[2], 10); dd = parseInt(m[3], 10); }
-return mm === curM ? { ...st, dd, mm, isToday: dd === curD } : null;
-})
-.filter(Boolean)
-.sort((a, b) => a.dd - b.dd);
-if (!bdays.length) return null;
-const copyBdayMsg = async () => {
-const listTxt = bdays.map((b) => `• ${b.ho_ten} (${String(b.dd).padStart(2, "0")}/${String(b.mm).padStart(2, "0")})`).join("\n");
-const txt = `🎂 CHÚC MỪNG SINH NHẬT THÁNG ${curM} — LỚP ${data.gvcn.lop} 🎉\nChúc các em có sinh nhật trong tháng ${curM} luôn mạnh khỏe, chăm ngoan, học giỏi và gặp thật nhiều niềm vui!\n${listTxt}\n— Cô/Thầy ${data.gvcn.ho_ten} & tập thể lớp ${data.gvcn.lop} 💐`;
-try { await navigator.clipboard.writeText(txt); notify("🎂 Đã copy lời chúc sinh nhật tháng " + curM + " để dán vào nhóm Zalo!"); }
-catch { window.prompt("Copy lời chúc sinh nhật:", txt); }
-};
-return (
-<div className="bg-gradient-to-r from-pink-50 via-amber-50 to-rose-50 border border-pink-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
-<div className="flex flex-wrap items-center gap-1.5 text-xs">
-<span className="font-extrabold text-pink-900">🎂 Sinh nhật tháng {curM} ({bdays.length} HS):</span>
-{bdays.map((b) => (
-<span key={b.ma_hs} className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${b.isToday ? "bg-rose-600 text-white border-rose-600 animate-pulse" : "bg-white text-pink-900 border-pink-200"}`}>
-{b.isToday ? "🎉 Hôm nay: " : ""}{b.ho_ten} ({String(b.dd).padStart(2, "0")}/{String(b.mm).padStart(2, "0")})
-</span>
-))}
-</div>
-<button onClick={copyBdayMsg} className="px-2.5 py-1 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold shrink-0">
-📋 Copy lời chúc Zalo
-</button>
-</div>
-);
-})()}
 {gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking !== false ? (
 <GvcnClassRankingView
 data={data}
@@ -2462,7 +2424,7 @@ return `<div class="card${idx % 2 === 1 ? " second" : ""}">
 <div><b>${esc(data.config.school_name)}</b> — Năm học ${esc(data.config.school_year)}</div>
 <div class="title">PHIẾU LIÊN LẠC PHỤ HUYNH — LỚP ${esc(data.gvcn.lop)}</div>
 </div>
-<p><b>Họ và tên HS:</b> ${esc(st.ho_ten)} &nbsp;|&nbsp; <b>SBD:</b> ${esc(st.sbd || st.ma_hs)} &nbsp;|&nbsp; <b>Ngày sinh:</b> ${esc(st.ngay_sinh || "—")}</p>
+<p><b>Họ và tên HS:</b> ${esc(st.ho_ten)} &nbsp;|&nbsp; <b>SBD:</b> ${esc(st.sbd || st.ma_hs)}</p>
 <p><b>1. Kết quả học tập${latestExam ? " (" + esc(latestExam.ten_ky_thi) + ")" : ""}:</b> ${scoreCells || "Chưa có điểm"} ${st.latestAvg !== null ? ` — <b>ĐTB: ${st.latestAvg.toFixed(2)}</b>` : ""}</p>
 <p><b>2. Chuyên cần:</b> Nghỉ có phép: <b>${info.cp}</b> buổi &nbsp;|&nbsp; Nghỉ không phép: <b>${info.kp}</b> buổi &nbsp;|&nbsp; Đi muộn: <b>${info.dm}</b> lượt.</p>
 <p><b>3. Thi đua hoạt động:</b> ${info.actNet >= 0 ? "+" + info.actNet : info.actNet} điểm (Tổng điểm rèn luyện: <b>${100 + info.actNet}</b>)${info.ktList.length ? ` &nbsp;|&nbsp; <b>Khen thưởng:</b> ${esc(info.ktList.join("; "))}` : ""}${info.klList.length ? ` &nbsp;|&nbsp; <b>Nhắc nhở:</b> ${esc(info.klList.join("; "))}` : ""}</p>
@@ -3961,7 +3923,6 @@ const inf = stInfo[String(st.ma_hs || "").toUpperCase()] || {};
 return `<tr>
 <td style="text-align:center">${idx + 1}</td>
 <td><b>${escHtml(st.ho_ten)}</b><br/><small>SBD: ${escHtml(st.sbd || st.ma_hs)}</small></td>
-<td style="text-align:center">${escHtml(st.ngay_sinh || "")}</td>
 <td style="text-align:center">${escHtml(st.gioi_tinh || "")}</td>
 <td>${escHtml(inf.ten_bo || "")}${inf.sdt_bo ? " (" + escHtml(inf.sdt_bo) + ")" : ""}</td>
 <td>${escHtml(inf.ten_me || "")}${inf.sdt_me ? " (" + escHtml(inf.sdt_me) + ")" : ""}</td>
@@ -4014,7 +3975,7 @@ th { background: #f1f5f9; font-weight: bold; text-align: center; }
 </table>
 <h2 class="page-break">II. DANH SÁCH LÝ LỊCH HỌC SINH & PHỤ HUYNH</h2>
 <table>
-<thead><tr><th style="width:5%">STT</th><th style="width:20%">Họ tên HS</th><th style="width:11%">Ngày sinh</th><th style="width:7%">GT</th><th style="width:19%">Họ tên & SĐT Bố</th><th style="width:19%">Họ tên & SĐT Mẹ</th><th>Địa chỉ / Diện chính sách</th></tr></thead>
+<thead><tr><th style="width:5%">STT</th><th style="width:23%">Họ tên HS</th><th style="width:8%">GT</th><th style="width:21%">Họ tên & SĐT Bố</th><th style="width:21%">Họ tên & SĐT Mẹ</th><th>Địa chỉ / Diện chính sách</th></tr></thead>
 <tbody>${studentRowsHtml}</tbody>
 </table>
 <h2 class="page-break">III. KẾ HOẠCH CHỦ NHIỆM (THÁNG / TUẦN)</h2>
@@ -4364,7 +4325,7 @@ return (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
 <td className="p-2 whitespace-nowrap">
 <div className="font-bold text-slate-900">{st.ho_ten}</div>
-<div className="text-[10px] text-slate-400">{st.sbd || st.ma_hs} • {st.ngay_sinh || "—"}</div>
+<div className="text-[10px] text-slate-400">SBD: {st.sbd || st.ma_hs}</div>
 </td>
 <td className="p-1.5"><input value={inf.ten_bo || ""} onChange={(e) => updateStInfoField(mhs, "ten_bo", e.target.value)} className="w-32 p-1.5 rounded-lg border border-slate-200" /></td>
 <td className="p-1.5 whitespace-nowrap">
