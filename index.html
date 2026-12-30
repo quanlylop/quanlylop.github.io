@@ -872,6 +872,9 @@ active ? "bg-slate-900 text-white border-slate-900 shadow" : "bg-white text-slat
 >
 <span>📋</span>
 <span>{ex.ten_ky_thi}</span>
+{ex.trang_thai_mo !== "MO" && (
+<span className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${active ? "bg-amber-400 text-slate-950" : "bg-amber-100 text-amber-900"}`}>🔒 Đóng PH</span>
+)}
 </button>
 );
 })}
@@ -1722,6 +1725,7 @@ const [onlyWeak, setOnlyWeak] = useState(false);
 const [weakThreshold, setWeakThreshold] = useState("5");
 const weakNum = (() => { const n = parseFloat(String(weakThreshold).replace(",", ".")); return !isNaN(n) && n >= 0 ? n : 5.0; })();
 const [previewStudent, setPreviewStudent] = useState(null);
+const [gvEditScoreTarget, setGvEditScoreTarget] = useState(null);
 const [showPwd, setShowPwd] = useState(false);
 const [showQr, setShowQr] = useState(false);
 const [showGvFeedback, setShowGvFeedback] = useState(false);
@@ -1791,6 +1795,66 @@ const v = parseFloat(String(getScore(st.ma_hs, m)).replace(",", "."));
 return !isNaN(v) && v < weakNum;
 });
 const weakCount = activeExam ? data.students.filter(hasWeakSubject).length : 0;
+const canEditExamScores = data.display_settings?.allow_gvcn_edit_exam_scores !== false;
+const downloadGvcnScoreTemplate = () => {
+if (!activeExam) return;
+const headerRow = ["STT", "SBD", "Họ tên", "Lớp học", ...subjects];
+const aoa = [headerRow];
+data.students.forEach((st, idx) => {
+aoa.push([idx + 1, st.sbd || st.ma_hs, st.ho_ten, st.lop, ...subjects.map((m) => getScore(st.ma_hs, m) || "")]);
+});
+const wb = XLSX.utils.book_new();
+const ws = XLSX.utils.aoa_to_sheet(aoa);
+ws["!cols"] = [{ wch: 5 }, { wch: 14 }, { wch: 24 }, { wch: 10 }, ...subjects.map(() => ({ wch: 11 }))];
+XLSX.utils.book_append_sheet(wb, ws, activeExam.ma_ky_thi);
+XLSX.writeFile(wb, `Mau_Diem_${activeExam.ma_ky_thi}_Lop_${data.gvcn.lop}.xlsx`);
+};
+const importGvcnScoreExcel = async (file) => {
+if (!file || !activeExam) return;
+try {
+const buf = await file.arrayBuffer();
+const wb = XLSX.read(buf, { type: "array" });
+const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+if (!rawRows.length) return notify("File Excel trống!", "err");
+const rows = rawRows.map((r) => {
+const findVal = (keys) => {
+for (const k of Object.keys(r)) {
+const lk = k.trim().toLowerCase();
+if (keys.some((kw) => lk === kw || lk.includes(kw))) return r[k];
+}
+return "";
+};
+const scores = {};
+subjects.forEach((mon) => {
+const kws = mon === "Toán" ? ["toán", "toan"]
+: mon === "Văn" ? ["văn", "van", "ngữ văn", "ngu van"]
+: mon === "Tiếng Anh" ? ["tiếng anh", "tieng anh", "anh"]
+: mon === "LS&ĐL" ? ["ls&đl", "lịch sử", "lich su", "địa lý", "dia ly", "sử địa", "su dia"]
+: [mon.toLowerCase()];
+const v = findVal(kws);
+if (v !== "" && v !== null && v !== undefined) scores[mon] = String(v).trim();
+});
+return {
+sbd: String(findVal(["sbd", "mã hs", "ma hs", "mã học sinh"])).trim(),
+ho_ten: String(findVal(["họ tên", "ho ten", "họ và tên"])).trim(),
+scores
+};
+}).filter((r) => (r.sbd || r.ho_ten) && Object.keys(r.scores).length > 0);
+if (!rows.length) return notify("Không tìm thấy dữ liệu điểm hợp lệ trong file Excel!", "err");
+const res = await api("/api/gvcn/import-excel", {
+method: "POST",
+body: JSON.stringify({ ma_ky_thi: activeExam.ma_ky_thi, rows })
+}, token);
+if (res.ok) {
+notify(`✅ Đã nhập ${res.data.imported_scores} đầu điểm (${res.data.imported_students} HS lớp ${data.gvcn.lop}) cho kỳ ${activeExam.ten_ky_thi}!`);
+load();
+} else {
+notify(res.data?.error || "Lỗi nhập Excel điểm", "err");
+}
+} catch (err) {
+notify("Lỗi đọc file Excel: " + (err.message || err), "err");
+}
+};
 const exportClassExcel = () => {
 if (!activeExam) return;
 const headerRow = ["STT", "SBD", "Họ tên", "Giới tính", "Lớp học", ...subjects, "Tổng", "Hạng lớp", "Hạng khối"];
@@ -1892,6 +1956,15 @@ title="Sổ chủ nhiệm điện tử — 100% nội bộ, chỉ riêng GVCN th
 </div>
 {gvTab === "exams" && activeExam && (
 <div className="flex flex-wrap items-center gap-1.5">
+{canEditExamScores && (
+<>
+<button onClick={downloadGvcnScoreTemplate} className="px-3 py-2 text-xs rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold">⬇️ File mẫu</button>
+<label className="cursor-pointer px-3 py-2 text-xs rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold">
+⬆️ Nhập Excel điểm
+<input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { importGvcnScoreExcel(e.target.files[0]); e.target.value = ""; }} />
+</label>
+</>
+)}
 <button onClick={exportClassExcel} className="px-3 py-2 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">📊 Xuất Excel lớp {data.gvcn.lop}</button>
 <button onClick={() => window.print()} className="px-3 py-2 text-xs rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold">🖨️ In bảng điểm A4</button>
 </div>
@@ -2011,6 +2084,9 @@ active ? "bg-purple-900 text-white border-purple-900 shadow" : "bg-white text-sl
 >
 <span>📋</span>
 <span>{ex.ten_ky_thi}</span>
+{ex.trang_thai_mo !== "MO" && (
+<span className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${active ? "bg-amber-400 text-slate-950" : "bg-amber-100 text-amber-900"}`}>🔒 Đóng PH</span>
+)}
 </button>
 );
 })}
@@ -2086,6 +2162,9 @@ className="w-full sm:w-48 px-3 py-2 text-xs rounded-xl border border-slate-200 b
 {data.display_settings?.allow_gvcn_send_msg && (
 <th className="p-2.5 text-center bg-sky-800 no-print">Sao chép tin</th>
 )}
+{canEditExamScores && (
+<th className="p-2.5 text-center bg-indigo-800 no-print">Nhập/Sửa</th>
+)}
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
@@ -2137,6 +2216,16 @@ title={`Sao chép tin nhắn điểm ${activeExam.ten_ky_thi} của ${st.ho_ten}
 className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700"
 >
 📋 Sao chép
+</button>
+</td>
+)}
+{canEditExamScores && (
+<td className="p-2 text-center whitespace-nowrap no-print">
+<button
+onClick={() => setGvEditScoreTarget({ student: st, exam: activeExam, current: subjects.map((m) => ({ mon_hoc: m, diem: getScore(st.ma_hs, m) })) })}
+className="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold hover:bg-indigo-200"
+>
+✏️ Sửa điểm
 </button>
 </td>
 )}
@@ -2198,6 +2287,15 @@ return (
 </Modal>
 );
 })()}
+{gvEditScoreTarget && (
+<Edit4ScoresModal
+token={token}
+endpoint="/api/gvcn/scores/batch"
+target={gvEditScoreTarget}
+onClose={() => setGvEditScoreTarget(null)}
+onDone={() => { setGvEditScoreTarget(null); notify("✅ Đã lưu điểm kỳ kiểm tra & cập nhật xếp hạng!"); load(); }}
+/>
+)}
 {showQr && <QrCodeModal schoolName={data.config.school_name} onClose={() => setShowQr(false)} notify={notify} />}
 {showGvFeedback && (
 <FeedbackListModal
@@ -6407,6 +6505,7 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 { key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu mặc định phải đổi mật khẩu riêng (≥6 ký tự, khác mật khẩu mặc định & ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true },
 { key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
 { key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
+{ key: "allow_gvcn_edit_exam_scores", label: "Cho phép GVCN nhập/sửa Điểm Các Kỳ Kiểm Tra", desc: "Bật để GVCN nhập tay & Up Excel điểm các kỳ thi/kiểm tra (kể cả kỳ đang đóng PH) cho lớp mình; tắt khi đã chốt điểm", def: true },
 { key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
 { key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
 { key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
@@ -8251,10 +8350,10 @@ return (
 </Modal>
 );
 }
-function Edit4ScoresModal({ token, target, onClose, onDone }) {
+function Edit4ScoresModal({ token, target, endpoint = "/api/admin/scores/batch", onClose, onDone }) {
 const [scores, setScores] = useState(target.current);
 const submit = async () => {
-const res = await api("/api/admin/scores/batch", {
+const res = await api(endpoint, {
 method: "POST",
 body: JSON.stringify({ ma_hs: target.student.ma_hs, ma_ky_thi: target.exam.ma_ky_thi, scores })
 }, token);
