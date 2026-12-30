@@ -386,7 +386,7 @@ onClick={handleInstallClick}
 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
 >
 <span>📲</span>
-<span>Cài App vào màn hình điện thoại (Android / iPhone)</span>
+<span>Cài App vào điện thoại (Android / iPhone)</span>
 </button>
 </div>
 )}
@@ -540,32 +540,36 @@ return (
 <div className={`grid gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print ${tabCount === 4 ? "grid-cols-2 sm:grid-cols-4" : tabCount === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
 <button
 onClick={() => setPortalView("exams")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+className={`px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition text-center leading-tight ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-🏆 Điểm Các Kỳ Thi
+<span className="hidden sm:inline">🏆 Điểm Các Kỳ Thi</span>
+<span className="sm:hidden">🏆 Điểm Thi</span>
 </button>
 {txOpenSems.length > 0 && (
 <button
 onClick={() => setPortalView("tx")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+className={`px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition text-center leading-tight ${portalView === "tx" ? "bg-indigo-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
 >
-📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
+<span className="hidden sm:inline">📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})</span>
+<span className="sm:hidden">📚 Tổng Kết</span>
 </button>
 )}
 {hasConductTab && (
 <button
 onClick={() => setPortalView("conduct")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "conduct" ? "bg-amber-600 text-white shadow-sm" : "bg-amber-50 text-amber-900 hover:bg-amber-100"}`}
+className={`px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition text-center leading-tight ${portalView === "conduct" ? "bg-amber-600 text-white shadow-sm" : "bg-amber-50 text-amber-900 hover:bg-amber-100"}`}
 >
-🌟 Rèn Luyện & Chuyên Cần
+<span className="hidden sm:inline">🌟 Rèn Luyện &amp; Chuyên Cần</span>
+<span className="sm:hidden">🌟 Rèn Luyện</span>
 </button>
 )}
 {hasTkbTab && (
 <button
 onClick={() => setPortalView("tkb")}
-className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tkb" ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50 text-cyan-900 hover:bg-cyan-100"}`}
+className={`px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition text-center leading-tight ${portalView === "tkb" ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50 text-cyan-900 hover:bg-cyan-100"}`}
 >
-🗓️ Thời Khóa Biểu
+<span className="hidden sm:inline">🗓️ Thời Khóa Biểu</span>
+<span className="sm:hidden">🗓️ TKB</span>
 </button>
 )}
 </div>
@@ -734,14 +738,10 @@ return (
 </div>
 </div>
 )}
-{data.class_settings?.show_parent_notes && (
+{data.class_settings?.show_parent_notes && data.my_class_note && (
 <div className="bg-purple-50 rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm no-print">
 <div className="text-xs font-extrabold text-purple-900 mb-1">💬 Nhận xét từ Giáo viên chủ nhiệm lớp {data.user.lop}</div>
-{data.my_class_note ? (
 <p className="text-xs text-purple-950 whitespace-pre-line leading-relaxed">{data.my_class_note}</p>
-) : (
-<p className="text-xs text-purple-700/70 italic">GVCN chưa nhập nhận xét riêng cho học sinh trong kỳ này.</p>
-)}
 </div>
 )}
 {portalView === "tx" && txOpenSems.length > 0 ? (
@@ -1913,7 +1913,21 @@ className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs rounded-lg inline-flex it
 </header>
 <main className="max-w-6xl mx-auto px-2.5 sm:px-4 pt-3.5 sm:pt-5 space-y-4">
 <div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
-<div className="flex flex-wrap items-center gap-1.5">
+<div className="sm:hidden w-full flex items-center gap-2">
+<span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">Chức năng:</span>
+<select
+value={gvTab}
+onChange={(e) => setGvTab(e.target.value)}
+className="flex-1 px-3 py-2 text-xs font-extrabold rounded-xl border border-purple-300 bg-purple-50 text-purple-950"
+>
+<option value="exams">📊 Điểm Thi Lớp {data.gvcn.lop}</option>
+{data.display_settings?.allow_gvcn_class_ranking !== false && <option value="ranking">🏆 Xếp Hạng Qua Các Kỳ</option>}
+<option value="tx">📚 Điểm Tổng Kết ({data.gvcn.lop})</option>
+<option value="class_mgr">🏫 Quản Lý Lớp ({data.gvcn.lop})</option>
+<option value="homeroom_book">📓 Sổ Chủ Nhiệm 🔒</option>
+</select>
+</div>
+<div className="hidden sm:flex flex-wrap items-center gap-1.5">
 <button
 onClick={() => setGvTab("exams")}
 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${(gvTab === "exams" || (gvTab === "ranking" && data.display_settings?.allow_gvcn_class_ranking === false)) ? "bg-purple-900 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
@@ -2672,7 +2686,19 @@ const totalKpAll = recordsList.reduce((acc, r) => acc + (Number(r.nghi_khong_phe
 return (
 <div className="space-y-3.5">
 <div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
-<div className="flex flex-wrap items-center gap-1.5">
+<select
+value={subTab}
+onChange={(e) => setSubTab(e.target.value)}
+className="sm:hidden flex-1 min-w-[160px] px-3 py-1.5 text-xs font-extrabold rounded-xl border border-teal-300 bg-teal-50 text-teal-950"
+>
+<option value="notices">📢 Thông báo ({notices.length})</option>
+<option value="followup">📋 Sổ theo dõi ({cntWeak > 0 ? `${cntWeak} chú ý` : students.length})</option>
+<option value="attendance">📅 Chuyên cần{totalKpAll > 0 ? ` (${totalKpAll} KP)` : ""}</option>
+<option value="activity">🌟 Thi đua ({(data.activity_logs || []).length})</option>
+<option value="timetable">🗓️ TKB &amp; Trực nhật</option>
+<option value="checklists">✅ Checklist ({(data.class_checklists || []).length})</option>
+</select>
+<div className="hidden sm:flex flex-wrap items-center gap-1.5">
 <button
 onClick={() => setSubTab("notices")}
 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${subTab === "notices" ? "bg-teal-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
@@ -2797,8 +2823,9 @@ placeholder="Nội dung chi tiết gửi phụ huynh & học sinh lớp..."
 className="w-full p-2.5 text-xs rounded-xl border border-slate-200"
 />
 {!clsSettings.show_class_notice && (
-<div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
-⚠️ Công tắc <b>Thông báo lớp</b> ở phía trên đang TẮT — phụ huynh sẽ chưa thấy cho đến khi bạn bật ON.
+<div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center justify-between gap-2">
+<span>⚠️ Công tắc <b>Thông báo lớp</b> trong mục <b>⚙️ Hiển thị PH</b> đang TẮT.</span>
+<button type="button" onClick={() => setShowParentCfgModal(true)} className="px-2 py-0.5 rounded-lg bg-amber-600 text-white font-bold shrink-0">Bật ngay</button>
 </div>
 )}
 <button type="submit" disabled={savingNotice} className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-sm disabled:opacity-60">
@@ -4178,7 +4205,22 @@ return (
 </button>
 </div>
 </div>
-<div className="flex flex-wrap gap-1.5">
+<div className="sm:hidden bg-white rounded-2xl border border-slate-200 p-2 shadow-sm">
+<select
+value={secTab}
+onChange={(e) => setSecTab(e.target.value)}
+className="w-full px-3 py-2 text-xs font-extrabold rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
+>
+<option value="profile">🏛️ 1. Lớp &amp; BCS</option>
+<option value="student_info">👨‍👩‍👧 2. Lý lịch PH ({students.length})</option>
+<option value="plans">📆 3. Kế hoạch ({plans.length})</option>
+<option value="special">🎯 4. HS đặc biệt ({specials.length})</option>
+<option value="meetings">🤝 5. Họp PH ({meetings.length})</option>
+<option value="summary">🏆 6. Xét TT22</option>
+<option value="seating">🪑 7. Chỗ ngồi</option>
+</select>
+</div>
+<div className="hidden sm:flex flex-wrap gap-1.5">
 {[
 { id: "profile", label: "🏛️ 1. Lớp & BCS" },
 { id: "student_info", label: `👨‍👩‍👧 2. Lý lịch PH (${students.length})` },
@@ -4750,31 +4792,14 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 </div>
 )}
 {secTab === "summary" && (
-<div className="space-y-4">
-<div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-<div className="flex flex-wrap items-center justify-between gap-2">
-<div>
-<h3 className="text-sm font-extrabold text-slate-900">📊 Tổng hợp tự động hồ sơ cuối kỳ — Lớp {data.gvcn.lop}</h3>
-<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động, xếp loại TT22 và sơ đồ chỗ ngồi. Bấm nút <b>📄 Xuất Word</b> hoặc <b>🖨️ In / Xuất PDF</b> ở thanh tiêu đề phía trên để xuất trọn bộ hồ sơ.</p>
-</div>
-</div>
-<div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-<div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
-<div className="text-2xl font-extrabold text-indigo-800">{students.length}</div>
-<div className="text-[11px] text-indigo-700 font-semibold">Sĩ số (Nam {maleCount} / Nữ {femaleCount})</div>
-</div>
-<div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-100">
-<div className="text-2xl font-extrabold text-sky-800">{totalCP} / {totalKP}</div>
-<div className="text-[11px] text-sky-700 font-semibold">Nghỉ có phép / không phép</div>
-</div>
-<div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100">
-<div className="text-2xl font-extrabold text-emerald-700">+{totalActCong} / -{totalActTru}</div>
-<div className="text-[11px] text-emerald-700 font-semibold">Lượt thi đua cộng / trừ</div>
-</div>
-<div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-100">
-<div className="text-2xl font-extrabold text-purple-800">{plans.length} / {meetings.length}</div>
-<div className="text-[11px] text-purple-700 font-semibold">Kế hoạch / Biên bản họp PH</div>
-</div>
+<div className="space-y-3">
+<div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
+<span className="font-extrabold text-slate-900">📊 Hồ sơ lớp {data.gvcn.lop}:</span>
+<div className="flex flex-wrap items-center gap-2">
+<span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold">Sĩ số: {students.length} (Nam {maleCount}/Nữ {femaleCount})</span>
+<span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-bold">Nghỉ CP/KP: {totalCP}/{totalKP}</span>
+<span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">Thi đua: +{totalActCong}/-{totalActTru}</span>
+<span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 font-bold">KH/Họp PH: {plans.length}/{meetings.length}</span>
 </div>
 </div>
 <GvcnTt22ConductAwardsPanel
@@ -5184,7 +5209,7 @@ const renderSession = (title, badgeCls, grid) => (
 <table className="w-full text-xs text-center border-collapse">
 <thead>
 <tr className="bg-cyan-50 text-cyan-950 border-b border-cyan-200">
-<th className="p-2.5 font-extrabold border-r border-cyan-200 w-14">Tiết</th>
+<th className="p-2.5 font-extrabold border-r border-cyan-200 w-14 sticky left-0 z-10 bg-cyan-50">Tiết</th>
 {DAYS.map((d, i) => (
 <th key={d} className={`p-2.5 font-extrabold border-r last:border-r-0 border-cyan-200 min-w-[105px] ${i === todayIdx ? "bg-amber-200/80 text-amber-950" : ""}`}>
 {d}{i === todayIdx ? " (Hôm nay)" : ""}
@@ -5195,7 +5220,7 @@ const renderSession = (title, badgeCls, grid) => (
 <tbody className="divide-y divide-slate-200">
 {[0, 1, 2, 3, 4].map((rIdx) => (
 <tr key={rIdx} className="hover:bg-slate-50/70">
-<td className="p-2.5 font-extrabold bg-cyan-50/60 text-cyan-900 border-r border-slate-200">{rIdx + 1}</td>
+<td className="p-2.5 font-extrabold bg-cyan-50 text-cyan-900 border-r border-slate-200 sticky left-0 z-10">{rIdx + 1}</td>
 {[0, 1, 2, 3, 4, 5].map((cIdx) => {
 const val = String((grid && grid[rIdx] && grid[rIdx][cIdx]) || "").trim();
 return (
@@ -6747,41 +6772,35 @@ className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${accountSu
 <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { parseExcelFile(e.target.files[0], true); e.target.value = ""; }} />
 </label>
 <button onClick={() => setShowAddStudent(true)} className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white">+ Thêm 1 HS</button>
-<button
-onClick={() => yearEndAction("/api/admin/year-end/delete-all-students", "⚠️ Xác nhận XÓA TOÀN BỘ tài khoản học sinh (giữ lại tài khoản Quản trị)? Thao tác này không thể hoàn tác!", "🗑️ Đã xóa toàn bộ tài khoản học sinh!")}
-className="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover:bg-rose-700"
->
-🗑️ Xóa toàn bộ TK HS
-</button>
 </div>
 </div>
 <div className="overflow-x-auto">
-<table className="w-full text-xs text-left">
+<table className="w-full min-w-[620px] text-xs text-left">
 <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
 <tr>
-<th className="p-2.5">SBD (Tài khoản ĐN)</th>
-<th className="p-2.5">Họ tên</th>
-<th className="p-2.5">Lớp</th>
-<th className="p-2.5">Trạng thái</th>
-<th className="p-2.5 text-right">Quản lý tài khoản</th>
+<th className="p-2.5 whitespace-nowrap">SBD (Tài khoản ĐN)</th>
+<th className="p-2.5 whitespace-nowrap">Họ tên</th>
+<th className="p-2.5 whitespace-nowrap">Lớp</th>
+<th className="p-2.5 whitespace-nowrap">Trạng thái</th>
+<th className="p-2.5 text-right whitespace-nowrap">Quản lý tài khoản</th>
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
 {searchedStudents.map((st) => (
 <tr key={st.ma_hs} className="hover:bg-slate-50">
-<td className="p-2.5 font-extrabold text-indigo-800">{st.sbd || st.ma_hs}</td>
-<td className="p-2.5 font-semibold text-slate-900">{st.ho_ten}</td>
-<td className="p-2.5 font-medium">{st.lop}</td>
-<td className="p-2.5">
-<button onClick={() => toggleStudentLock(st)} className={`px-2.5 py-1 rounded-full font-bold ${st.trang_thai === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
+<td className="p-2.5 font-extrabold text-indigo-800 whitespace-nowrap">{st.sbd || st.ma_hs}</td>
+<td className="p-2.5 font-semibold text-slate-900 whitespace-nowrap">{st.ho_ten}</td>
+<td className="p-2.5 font-medium whitespace-nowrap">{st.lop}</td>
+<td className="p-2.5 whitespace-nowrap">
+<button onClick={() => toggleStudentLock(st)} className={`px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${st.trang_thai === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
 {st.trang_thai === "ACTIVE" ? "✓ Hoạt động" : "🔒 Đã khóa"}
 </button>
 </td>
-<td className="p-2.5 text-right space-x-1.5">
-<button onClick={() => setResetPwdStudent(st)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">
-🔑 Reset mật khẩu
+<td className="p-2.5 text-right space-x-1.5 whitespace-nowrap">
+<button onClick={() => setResetPwdStudent(st)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200 whitespace-nowrap">
+🔑 Reset MK
 </button>
-<button onClick={() => deleteSingleStudent(st)} className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">
+<button onClick={() => deleteSingleStudent(st)} className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200 whitespace-nowrap">
 🗑️ Xóa TK
 </button>
 </td>
@@ -6821,28 +6840,28 @@ className="flex-1 min-w-[170px] max-w-xs px-3 py-2 text-xs rounded-xl border bor
 </div>
 </div>
 <div className="overflow-x-auto">
-<table className="w-full text-xs text-left">
+<table className="w-full min-w-[620px] text-xs text-left">
 <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
 <tr>
-<th className="p-2.5">Mã GV (Tài khoản ĐN)</th>
-<th className="p-2.5">Họ tên GVCN</th>
-<th className="p-2.5">Lớp chủ nhiệm</th>
-<th className="p-2.5">Trạng thái</th>
-<th className="p-2.5 text-right">Quản lý</th>
+<th className="p-2.5 whitespace-nowrap">Mã GV (Tài khoản ĐN)</th>
+<th className="p-2.5 whitespace-nowrap">Họ tên GVCN</th>
+<th className="p-2.5 whitespace-nowrap">Lớp chủ nhiệm</th>
+<th className="p-2.5 whitespace-nowrap">Trạng thái</th>
+<th className="p-2.5 text-right whitespace-nowrap">Quản lý</th>
 </tr>
 </thead>
 <tbody className="divide-y divide-slate-100">
 {(data.gvcns || []).filter((gv) => !gvcnSearch.trim() || (gv.ho_ten + " " + gv.lop + " " + gv.tai_khoan).toLowerCase().includes(gvcnSearch.trim().toLowerCase())).map((gv) => (
 <tr key={gv.ma_gv} className="hover:bg-slate-50">
-<td className="p-2.5 font-extrabold text-purple-800">{String(gv.tai_khoan || gv.ma_gv).toUpperCase()}</td>
-<td className="p-2.5 font-semibold text-slate-900">{gv.ho_ten}</td>
-<td className="p-2.5"><span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">{gv.lop}</span></td>
-<td className="p-2.5">
-<button onClick={() => toggleGvcnLock(gv)} className={`px-2.5 py-1 rounded-full font-bold ${gv.trang_thai === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
+<td className="p-2.5 font-extrabold text-purple-800 whitespace-nowrap">{String(gv.tai_khoan || gv.ma_gv).toUpperCase()}</td>
+<td className="p-2.5 font-semibold text-slate-900 whitespace-nowrap">{gv.ho_ten}</td>
+<td className="p-2.5 whitespace-nowrap"><span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">{gv.lop}</span></td>
+<td className="p-2.5 whitespace-nowrap">
+<button onClick={() => toggleGvcnLock(gv)} className={`px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${gv.trang_thai === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
 {gv.trang_thai === "ACTIVE" ? "✓ Hoạt động" : "🔒 Đã khóa"}
 </button>
 </td>
-<td className="p-2.5 text-right space-x-1.5">
+<td className="p-2.5 text-right space-x-1.5 whitespace-nowrap">
 <button onClick={() => setResetPwdGvcn(gv)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">🔑 Reset MK</button>
 <button onClick={() => deleteGvcn(gv)} className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200">🗑️ Xóa TK</button>
 </td>
@@ -7394,7 +7413,7 @@ className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focu
 <div className="flex flex-wrap gap-2">
 <button
 onClick={() => setFitMobile(!fitMobile)}
-className={`px-3 py-2 text-xs font-bold rounded-xl border transition ${fitMobile ? "bg-indigo-600 text-white border-indigo-600" : "bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100"}`}
+className={`sm:hidden px-3 py-2 text-xs font-bold rounded-xl border transition ${fitMobile ? "bg-indigo-600 text-white border-indigo-600" : "bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100"}`}
 >
 {fitMobile ? "🔍 Chế độ phóng to cuộn ngang" : "📱 Co giãn vừa màn hình"}
 </button>
@@ -7479,7 +7498,7 @@ return (
 <h3 className="font-extrabold text-xs sm:text-base uppercase text-slate-900">
 PHỔ ĐIỂM CHI TIẾT MÔN {selectedSubject.toUpperCase()} — KHỐI {grade}
 </h3>
-<p className="text-[11px] sm:text-xs text-slate-500">Vuốt ngang hoặc bấm "Co giãn vừa màn hình" để xem trọn bảng trên điện thoại</p>
+<p className="sm:hidden text-[11px] text-slate-500">Vuốt ngang hoặc bấm "Co giãn vừa màn hình" để xem trọn bảng trên điện thoại</p>
 </div>
 <div className="flex flex-wrap gap-1.5 no-print">
 {subjects.map((m) => (
