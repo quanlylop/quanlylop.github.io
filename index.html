@@ -6517,33 +6517,78 @@ className="px-2 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 bor
 })}
 </div>
 </div>
-<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
-<div className="border-b border-slate-100 pb-3">
+<div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+<div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+<div>
 <h2 className="font-bold text-slate-900 text-sm">🎛️ Tùy Chọn Hiển Thị &amp; Phân Quyền</h2>
-<p className="text-[11px] text-slate-500 mt-0.5">Bật/tắt hiển thị trên Phiếu báo điểm, quyền gửi Zalo/SMS và khóa Báo sai sót theo đối tượng.</p>
+<p className="text-[11px] text-slate-500 mt-0.5">Gom theo 4 nhóm đối tượng &amp; nghiệp vụ để quản lý nhanh, tránh bỏ sót.</p>
 </div>
-<div className="space-y-2.5">
+</div>
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
 {[
-{ key: "show_exam_avg", label: "Hiển thị Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
-{ key: "show_exam_rank_class", label: "Hiển thị Xếp hạng Lớp (Học sinh)", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm của Học sinh (tắt nếu không muốn so sánh xếp hạng)", def: true },
-{ key: "show_exam_rank_grade", label: "Hiển thị Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
-{ key: "show_student_dob_gender", label: "Hiển thị Ngày sinh & Giới tính (Học sinh)", desc: "Mặc định TẮT để bảo vệ dữ liệu cá nhân; bật nếu muốn hiện Ngày sinh & Giới tính trên trang Học sinh", def: false },
-{ key: "show_student_progress_chart", label: "Hiển thị Biểu đồ so sánh qua các kỳ (Học sinh)", desc: "Mặc định TẮT cho gọn màn hình; bật khi đã có từ 2 kỳ kiểm tra trở lên để HS xem biểu đồ tiến bộ", def: false },
-{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Bật để yêu cầu HS & GVCN đang dùng mật khẩu mặc định phải đổi mật khẩu riêng (≥6 ký tự, khác mật khẩu mặc định & ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true },
-{ key: "allow_gvcn_class_ranking", label: "Cho phép GVCN xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
-{ key: "allow_gvcn_edit_tx", label: "Cho phép GVCN nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
-{ key: "allow_gvcn_edit_exam_scores", label: "Cho phép GVCN nhập/sửa Điểm Các Kỳ Kiểm Tra", desc: "Bật để GVCN nhập tay & Up Excel điểm các kỳ thi/kiểm tra (kể cả kỳ đang đóng PH) cho lớp mình; tắt khi đã chốt điểm", def: true },
-{ key: "allow_gvcn_send_msg", label: "Cho phép GVCN sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false },
-{ key: "allow_feedback", label: "Báo sai sót — Mở cho Học sinh gửi", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
-{ key: "allow_gvcn_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền GVCN sửa 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
-{ key: "allow_admin_fix_feedback", label: "Báo sai sót — Khóa/Mở quyền Admin sửa điểm", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
-].map((opt) => {
+{
+id: "student",
+title: "👨‍🎓 Hiển thị trang Học sinh / Phụ huynh",
+headerCls: "bg-sky-50/90 border-sky-200 text-sky-900",
+badgeCls: "bg-sky-100 text-sky-800",
+items: [
+{ key: "show_exam_avg", label: "Điểm Trung Bình (ĐTB)", desc: "Hiện ô Điểm TB trên phiếu báo điểm của Học sinh", def: true },
+{ key: "show_exam_rank_class", label: "Xếp hạng Lớp", desc: "Hiện ô Xếp hạng Lớp trên phiếu báo điểm của Học sinh (tắt nếu không muốn so sánh xếp hạng)", def: true },
+{ key: "show_exam_rank_grade", label: "Xếp hạng Khối", desc: "Hiện ô Xếp hạng Khối trên phiếu Học sinh và cột Hạng Khối của GVCN", def: true },
+{ key: "show_student_dob_gender", label: "Ngày sinh & Giới tính", desc: "Mặc định TẮT để bảo vệ dữ liệu cá nhân; bật nếu muốn hiện trên trang Học sinh", def: false },
+{ key: "show_student_progress_chart", label: "Biểu đồ so sánh qua các kỳ", desc: "Mặc định TẮT cho gọn màn hình; bật khi có từ 2 kỳ kiểm tra trở lên để HS xem tiến bộ", def: false }
+]
+},
+{
+id: "gvcn",
+title: "👩‍🏫 Phân quyền Giáo viên Chủ nhiệm (GVCN)",
+headerCls: "bg-emerald-50/90 border-emerald-200 text-emerald-900",
+badgeCls: "bg-emerald-100 text-emerald-800",
+items: [
+{ key: "allow_gvcn_class_ranking", label: "Xem Xếp hạng lớp", desc: "Bật/tắt tab '🏆 Xếp Hạng Qua Các Kỳ' (Xếp hạng lớp theo Khối & Tiến bộ HS) trên màn hình GVCN", def: true },
+{ key: "allow_gvcn_edit_exam_scores", label: "Nhập/sửa Điểm Các Kỳ Kiểm Tra", desc: "Bật để GVCN nhập tay & Up Excel điểm các kỳ thi/kiểm tra (kể cả kỳ đang đóng PH) cho lớp mình; tắt khi đã chốt điểm", def: true },
+{ key: "allow_gvcn_edit_tx", label: "Nhập/sửa Điểm Tổng Kết", desc: "Bật để GVCN nhập tay & Up Excel ĐTB tổng kết lớp mình; tắt khi đã chốt sổ (GVCN chỉ xem)", def: true },
+{ key: "allow_gvcn_send_msg", label: "Sao chép tin nhắn điểm", desc: "Hiện nút 📋 Sao chép tin nhắn điểm (tự dán vào Zalo/SMS, không dùng SĐT phụ huynh) trên màn hình GVCN", def: false }
+]
+},
+{
+id: "feedback",
+title: "📝 Báo sai sót & Chốt sửa điểm",
+headerCls: "bg-amber-50/90 border-amber-200 text-amber-900",
+badgeCls: "bg-amber-100 text-amber-800",
+items: [
+{ key: "allow_feedback", label: "Mở cho Học sinh gửi Báo sai sót", desc: "Bật/tắt nút 'Báo sai sót điểm' (Nhập sai / Phúc khảo) trên màn hình Học sinh", def: false },
+{ key: "allow_gvcn_fix_feedback", label: "Quyền GVCN sửa lỗi 'Nhập sai'", desc: "Bật để GVCN sửa trực tiếp điểm lỗi Nhập sai của lớp mình (Phúc khảo vẫn chỉ Admin sửa)", def: true },
+{ key: "allow_admin_fix_feedback", label: "Quyền Admin sửa điểm", desc: "Bật để Admin sửa trực tiếp cả Nhập sai & Phúc khảo; tắt khi đã chốt sổ điểm", def: true }
+]
+},
+{
+id: "security",
+title: "🔐 Bảo mật & Luật An toàn dữ liệu",
+headerCls: "bg-violet-50/90 border-violet-200 text-violet-900",
+badgeCls: "bg-violet-100 text-violet-800",
+items: [
+{ key: "require_pwd_change", label: "Bắt buộc đổi mật khẩu lần đầu (Luật 91/2025/QH15)", desc: "Yêu cầu HS & GVCN đang dùng mật khẩu mặc định phải đổi mật khẩu riêng (≥6 ký tự, khác mật khẩu mặc định & ngày sinh, mã hóa SHA-256) trước khi xem điểm", def: true }
+]
+}
+].map((grp) => {
+const onCount = grp.items.filter((opt) => opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key]).length;
+return (
+<div key={grp.id} className="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden flex flex-col">
+<div className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 ${grp.headerCls}`}>
+<span className="text-xs font-extrabold">{grp.title}</span>
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${grp.badgeCls}`}>
+{onCount}/{grp.items.length} đang bật
+</span>
+</div>
+<div className="p-2.5 space-y-2 flex-1">
+{grp.items.map((opt) => {
 const isOn = opt.def ? (data.display_settings?.[opt.key] !== false) : !!data.display_settings?.[opt.key];
 return (
-<div key={opt.key} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-<div>
+<div key={opt.key} className="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-3">
+<div className="min-w-0">
 <div className="text-xs font-bold text-slate-900">{opt.label}</div>
-<div className="text-[11px] text-slate-500">{opt.desc}</div>
+<div className="text-[11px] text-slate-500 leading-snug mt-0.5">{opt.desc}</div>
 </div>
 <button
 type="button"
@@ -6561,6 +6606,10 @@ className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full tra
 >
 <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOn ? "translate-x-6" : "translate-x-1"}`} />
 </button>
+</div>
+);
+})}
+</div>
 </div>
 );
 })}
