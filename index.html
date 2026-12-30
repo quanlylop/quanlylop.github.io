@@ -3850,6 +3850,26 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 </div>
 );
 }
+function formatViDateLabel(raw, withWeekday = true) {
+const s = String(raw || "").trim();
+if (!s) return "";
+const wkNames = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+let d = null;
+let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+if (m) {
+d = new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+} else if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+} else {
+const parsed = new Date(s);
+if (!isNaN(parsed.getTime())) d = parsed;
+}
+if (!d || isNaN(d.getTime())) return s;
+const dd = String(d.getDate()).padStart(2, "0");
+const mm = String(d.getMonth() + 1).padStart(2, "0");
+const yyyy = d.getFullYear();
+return withWeekday ? `${wkNames[d.getDay()]}, ngày ${dd}/${mm}/${yyyy}` : `${dd}/${mm}/${yyyy}`;
+}
 function StudentTimetableView({ timetable, lop, schoolName, schoolYear }) {
 const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 const jsDay = new Date().getDay(); // 1=Mon .. 6=Sat
@@ -3900,7 +3920,7 @@ return (
 <p className="text-[11px] font-bold uppercase text-cyan-700">{schoolName} • Năm học {schoolYear}</p>
 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">🗓️ THỜI KHÓA BIỂU LỚP {lop}</h2>
 {timetable?.ap_dung_tu_ngay && (
-<p className="text-xs text-slate-600 mt-1">Có tác dụng từ ngày: <b className="text-cyan-900">{timetable.ap_dung_tu_ngay}</b></p>
+<p className="text-xs text-slate-600 mt-1">Có tác dụng từ: <b className="text-cyan-900">{formatViDateLabel(timetable.ap_dung_tu_ngay, true)}</b></p>
 )}
 {timetable?.ghi_chu && (
 <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 mt-2 inline-block">📌 {timetable.ghi_chu}</p>
@@ -3927,7 +3947,7 @@ function GvcnTimetablePanel({ token, data, setData, notify }) {
 const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 const emptyGrid = () => [0, 1, 2, 3, 4].map(() => ["", "", "", "", "", ""]);
 const initTkb = data.timetable || { ap_dung_tu_ngay: "", ghi_chu: "", sang: emptyGrid(), chieu: emptyGrid() };
-const [apDung, setApDung] = useState(initTkb.ap_dung_tu_ngay || "");
+const [apDung, setApDung] = useState(formatViDateLabel(initTkb.ap_dung_tu_ngay || "", false));
 const [ghiChu, setGhiChu] = useState(initTkb.ghi_chu || "");
 const [sang, setSang] = useState(() => (initTkb.sang && initTkb.sang.length === 5 ? initTkb.sang.map((r) => [...r]) : emptyGrid()));
 const [chieu, setChieu] = useState(() => (initTkb.chieu && initTkb.chieu.length === 5 ? initTkb.chieu.map((r) => [...r]) : emptyGrid()));
