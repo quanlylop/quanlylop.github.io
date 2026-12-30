@@ -553,17 +553,22 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </div>
 </div>
 )}
-{data.my_class_note && (
+{data.class_settings?.show_parent_notes && (
 <div className="bg-purple-50 rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm no-print">
 <div className="text-xs font-extrabold text-purple-900 mb-1">💬 Nhận xét từ Giáo viên chủ nhiệm lớp {data.user.lop}</div>
+{data.my_class_note ? (
 <p className="text-xs text-purple-950 whitespace-pre-line leading-relaxed">{data.my_class_note}</p>
+) : (
+<p className="text-xs text-purple-700/70 italic">GVCN chưa nhập nhận xét riêng cho học sinh trong kỳ này.</p>
+)}
 </div>
 )}
-{(data.my_class_records || []).length > 0 && (
+{(data.class_settings?.show_attendance || data.class_settings?.show_conduct) && (
 <div className="bg-white rounded-2xl border border-sky-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
 <h3 className="text-xs sm:text-sm font-extrabold text-sky-950">
 📅 Theo dõi {data.class_settings?.show_attendance && data.class_settings?.show_conduct ? "Chuyên cần & Khen thưởng – Kỷ luật" : data.class_settings?.show_attendance ? "Chuyên cần" : "Khen thưởng – Kỷ luật"} (Lớp {data.user.lop})
 </h3>
+{(data.my_class_records || []).length > 0 ? (
 <div className="overflow-x-auto">
 <table className="w-full text-xs text-left">
 <thead className="bg-sky-50 text-sky-900 border-b border-sky-100">
@@ -608,6 +613,9 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </tbody>
 </table>
 </div>
+) : (
+<p className="text-xs text-slate-500 italic">Đi học đầy đủ — chưa có ghi nhận nghỉ học hay khen thưởng / nhắc nhở nào trong kỳ.</p>
+)}
 </div>
 )}
 {txOpenSems.length > 0 && (
