@@ -4180,13 +4180,13 @@ return (
 </div>
 <div className="flex flex-wrap gap-1.5">
 {[
-{ id: "profile", label: "🏛️ 1. Thông tin lớp & BCS & GVBM" },
-{ id: "student_info", label: `👨‍👩‍👧 2. Lý lịch HS & PH (${students.length})` },
+{ id: "profile", label: "🏛️ 1. Lớp & BCS" },
+{ id: "student_info", label: `👨‍👩‍👧 2. Lý lịch PH (${students.length})` },
 { id: "plans", label: `📆 3. Kế hoạch (${plans.length})` },
 { id: "special", label: `🎯 4. HS đặc biệt (${specials.length})` },
-{ id: "meetings", label: `🤝 5. Họp PH & Liên hệ (${meetings.length})` },
-{ id: "summary", label: "🏆 6. Rèn luyện & Xét TT22" },
-{ id: "seating", label: "🪑 7. Sơ đồ chỗ ngồi" }
+{ id: "meetings", label: `🤝 5. Họp PH (${meetings.length})` },
+{ id: "summary", label: "🏆 6. Xét TT22" },
+{ id: "seating", label: "🪑 7. Chỗ ngồi" }
 ].map((t) => (
 <button
 key={t.id}
@@ -6249,7 +6249,7 @@ return (
 </div>
 <span className="text-xl">🎓</span>
 </button>
-<button type="button" onClick={() => { setTab("accounts"); setAccountSubTab("gvcns"); }} className="p-3 rounded-2xl bg-white border border-purple-200 hover:border-purple-400 shadow-sm text-left transition flex items-center justify-between">
+<button type="button" onClick={() => { setTab("accounts"); setAccountSubTab("gvcn"); }} className="p-3 rounded-2xl bg-white border border-purple-200 hover:border-purple-400 shadow-sm text-left transition flex items-center justify-between">
 <div>
 <div className="text-[11px] font-semibold text-slate-500">Giáo viên CN</div>
 <div className="text-lg font-extrabold text-purple-800">{(data.gvcns || []).length} <span className="text-xs font-semibold text-slate-400">tài khoản</span></div>
