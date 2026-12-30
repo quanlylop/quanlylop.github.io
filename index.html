@@ -2226,6 +2226,10 @@ const [period, setPeriod] = useState("Học kỳ I");
 const [recordDrafts, setRecordDrafts] = useState({});
 const [dirtyRecords, setDirtyRecords] = useState(false);
 const [savingRecords, setSavingRecords] = useState(false);
+const [attMode, setAttMode] = useState("daily"); // "daily" | "period"
+const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
+const [savingDaily, setSavingDaily] = useState(false);
+const [showWeeklySlide, setShowWeeklySlide] = useState(false);
 const clsSettings = data.class_settings || { show_class_notice: true, show_parent_notes: false, show_attendance: true, show_conduct: true };
 const notices = data.class_notices || [];
 const notesList = data.class_notes || [];
@@ -2510,6 +2514,64 @@ if (String(d.khen_thuong || "").trim()) acc.kt++;
 if (String(d.ky_luat || "").trim()) acc.kl++;
 return acc;
 }, { cp: 0, kp: 0, dm: 0, kt: 0, kl: 0 });
+const dailyMap = data.class_daily_attendance || {};
+const curDayMarks = dailyMap[attDate] || {};
+const setDailyMark = (maHs, status) => {
+const nextDay = { ...curDayMarks };
+if (!status || nextDay[maHs] === status) delete nextDay[maHs];
+else nextDay[maHs] = status;
+const nextAll = { ...dailyMap };
+if (Object.keys(nextDay).length) nextAll[attDate] = nextDay;
+else delete nextAll[attDate];
+setData((prev) => ({ ...prev, class_daily_attendance: nextAll }));
+};
+const saveDailyAttendance = async () => {
+setSavingDaily(true);
+const res = await api("/api/gvcn/homeroom-book/save", {
+method: "POST",
+body: JSON.stringify({ section: "daily_attendance", data: data.class_daily_attendance || {} })
+}, token);
+setSavingDaily(false);
+if (res.ok) notify(`✅ Đã lưu điểm danh ngày ${formatViDateLabel(attDate, false)}!`);
+else notify(res.data?.error || "Lỗi lưu điểm danh ngày", "err");
+};
+const syncDailyToPeriod = () => {
+const matchPeriod = (dateStr) => {
+const m = parseInt((dateStr || "").split("-")[1], 10);
+if (!m) return false;
+if (period === "Cả năm") return true;
+if (period === "Học kỳ I") return m >= 9 && m <= 12;
+if (period === "Học kỳ II") return m >= 1 && m <= 5;
+const pm = period.match(/(\d+)/);
+return pm ? parseInt(pm[1], 10) === m : false;
+};
+const counts = {};
+let daysMatched = 0;
+Object.entries(dailyMap).forEach(([dt, marks]) => {
+if (!matchPeriod(dt)) return;
+daysMatched++;
+Object.entries(marks || {}).forEach(([maHs, st]) => {
+const k = String(maHs || "").toUpperCase();
+if (!counts[k]) counts[k] = { cp: 0, kp: 0, dm: 0 };
+if (st === "CP") counts[k].cp++;
+else if (st === "KP") counts[k].kp++;
+else if (st === "DM") counts[k].dm++;
+});
+});
+if (daysMatched === 0) return notify(`Chưa có dữ liệu điểm danh ngày nào thuộc "${period}".`, "err");
+setRecordDrafts((prev) => {
+const next = { ...prev };
+students.forEach((st) => {
+const k = String(st.ma_hs || "").toUpperCase();
+const c = counts[k] || { cp: 0, kp: 0, dm: 0 };
+next[k] = { ...(next[k] || { khen_thuong: "", ky_luat: "", ghi_chu: "" }), nghi_co_phep: c.cp, nghi_khong_phep: c.kp, di_muon: c.dm };
+});
+return next;
+});
+setDirtyRecords(true);
+setAttMode("period");
+notify(`🔄 Đã cộng dồn từ ${daysMatched} ngày điểm danh vào bảng "${period}"! Hãy bấm "💾 Lưu bảng ${period}" để cập nhật cho PH.`);
+};
 const toggleItems = [
 { key: "show_class_notice", icon: "📢", label: "Thông báo lớp", desc: "Hiện thông báo riêng của lớp trên trang PH/HS" },
 { key: "show_parent_notes", icon: "💬", label: "Nhận xét gửi PH", desc: "Hiện mục 'Nhận xét gửi PH' (Ghi chú nội bộ luôn ẩn)" },
@@ -2526,7 +2588,16 @@ return (
 <h2 className="text-sm font-extrabold text-teal-950">⚙️ Chế độ hiển thị cho Phụ huynh / Học sinh lớp {data.gvcn.lop}</h2>
 <p className="text-[11px] text-slate-500">Bật (ON) để phụ huynh xem khi đăng nhập, hoặc Tắt (OFF) để chỉ lưu nội bộ GVCN theo dõi.</p>
 </div>
+<div className="flex items-center gap-2">
 {savingCfg && <span className="text-[11px] font-bold text-teal-700 animate-pulse">Đang lưu...</span>}
+<button
+type="button"
+onClick={() => setShowWeeklySlide(true)}
+className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-xs font-extrabold shadow-sm"
+>
+📺 Chiếu Sinh hoạt lớp
+</button>
+</div>
 </div>
 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
 {toggleItems.map((it) => {
@@ -2778,21 +2849,88 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${followF
 )}
 {subTab === "attendance" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
-<div className="flex flex-wrap items-center justify-between gap-2">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+<div className="flex flex-wrap items-center gap-1.5">
+<button type="button" onClick={() => setAttMode("daily")} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${attMode === "daily" ? "bg-sky-700 text-white shadow-sm" : "bg-sky-50 text-sky-900 hover:bg-sky-100"}`}>
+⚡ Điểm danh nhanh theo Ngày
+</button>
+<button type="button" onClick={() => setAttMode("period")} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${attMode === "period" ? "bg-indigo-700 text-white shadow-sm" : "bg-indigo-50 text-indigo-900 hover:bg-indigo-100"}`}>
+📊 Tổng hợp Tháng/Kỳ & Khen thưởng – Kỷ luật
+</button>
+</div>
 <div className="flex flex-wrap items-center gap-2">
-<h3 className="text-sm font-extrabold text-slate-900">📅 Chuyên cần & Khen thưởng – Kỷ luật</h3>
 <select value={period} onChange={(e) => setPeriod(e.target.value)} className="px-3 py-1.5 text-xs font-extrabold rounded-xl border border-sky-300 bg-sky-50 text-sky-900">
 {PERIODS.map((p) => <option key={p} value={p}>{p}</option>)}
 </select>
-</div>
+<button type="button" onClick={syncDailyToPeriod} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100" title="Tự cộng dồn các ngày đã điểm danh vào bảng tổng hợp kỳ đang chọn">
+🔄 Cộng dồn ngày → {period}
+</button>
+{attMode === "period" && (
 <button
 onClick={saveRecordsBatch}
 disabled={savingRecords}
-className={`px-4 py-2 rounded-xl text-xs font-extrabold text-white shadow-sm transition ${dirtyRecords ? "bg-emerald-600 hover:bg-emerald-700 animate-pulse" : "bg-sky-700 hover:bg-sky-800"}`}
+className={`px-4 py-1.5 rounded-xl text-xs font-extrabold text-white shadow-sm transition ${dirtyRecords ? "bg-emerald-600 hover:bg-emerald-700 animate-pulse" : "bg-sky-700 hover:bg-sky-800"}`}
 >
 {savingRecords ? "Đang lưu..." : `💾 Lưu bảng ${period}${dirtyRecords ? " *" : ""}`}
 </button>
+)}
 </div>
+</div>
+{attMode === "daily" ? (
+<div className="space-y-3">
+<div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 border border-sky-200 rounded-xl p-3">
+<div className="flex flex-wrap items-center gap-2.5 text-xs">
+<label className="font-extrabold text-sky-950">Ngày điểm danh:</label>
+<input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white font-bold text-slate-800" />
+<span className="text-slate-600">
+Đủ: <b className="text-emerald-700">{students.length - Object.keys(curDayMarks).length}</b> •
+CP: <b className="text-sky-700">{Object.values(curDayMarks).filter((v) => v === "CP").length}</b> •
+KP: <b className="text-rose-600">{Object.values(curDayMarks).filter((v) => v === "KP").length}</b> •
+Muộn: <b className="text-amber-700">{Object.values(curDayMarks).filter((v) => v === "DM").length}</b>
+</span>
+</div>
+<button type="button" disabled={savingDaily} onClick={saveDailyAttendance} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+{savingDaily ? "Đang lưu..." : `💾 Lưu ngày ${formatViDateLabel(attDate, false)}`}
+</button>
+</div>
+<p className="text-[11px] text-slate-500">Mặc định cả lớp <b>Có mặt</b> — thầy/cô chỉ cần bấm chọn <b>CP / KP / Muộn</b> cho những học sinh vắng hoặc đi muộn hôm nay.</p>
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[460px] overflow-y-auto">
+{students.map((st, idx) => {
+const stVal = curDayMarks[st.ma_hs] || "";
+return (
+<div key={st.ma_hs} className={`p-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${stVal === "KP" ? "bg-rose-50 border-rose-300" : stVal === "CP" ? "bg-sky-50 border-sky-300" : stVal === "DM" ? "bg-amber-50 border-amber-300" : "bg-white border-slate-200"}`}>
+<div className="min-w-0">
+<span className="text-[10px] text-slate-400 mr-1">{idx + 1}.</span>
+<span className="font-bold text-slate-900 truncate">{st.ho_ten}</span>
+</div>
+<div className="flex items-center gap-1 shrink-0">
+{[
+{ code: "CP", label: "CP", on: "bg-sky-600 text-white", off: "bg-slate-100 text-slate-600 hover:bg-sky-100" },
+{ code: "KP", label: "KP", on: "bg-rose-600 text-white", off: "bg-slate-100 text-slate-600 hover:bg-rose-100" },
+{ code: "DM", label: "Muộn", on: "bg-amber-500 text-white", off: "bg-slate-100 text-slate-600 hover:bg-amber-100" }
+].map((b) => (
+<button key={b.code} type="button" onClick={() => setDailyMark(st.ma_hs, b.code)} className={`px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${stVal === b.code ? b.on : b.off}`}>
+{b.label}
+</button>
+))}
+</div>
+</div>
+);
+})}
+</div>
+{Object.keys(dailyMap).length > 0 && (
+<div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]">
+<span className="font-bold text-slate-500">Các ngày đã ghi vắng/muộn:</span>
+{Object.keys(dailyMap).sort().reverse().slice(0, 12).map((dt) => (
+<button key={dt} type="button" onClick={() => setAttDate(dt)} className={`px-2 py-0.5 rounded-full font-bold border ${dt === attDate ? "bg-sky-700 text-white border-sky-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50"}`}>
+{formatViDateLabel(dt, false)} ({Object.keys(dailyMap[dt] || {}).length})
+</button>
+))}
+</div>
+)}
+</div>
+) : (
+<>
 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
 <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100">
 <div className="text-lg font-extrabold text-sky-800">{periodTotals.cp}</div>
@@ -2861,6 +2999,8 @@ return (
 </tbody>
 </table>
 </div>
+</>
+)}
 </div>
 )}
 {subTab === "activity" && (
@@ -2886,6 +3026,9 @@ data={data}
 setData={setData}
 notify={notify}
 />
+)}
+{showWeeklySlide && (
+<GvcnWeeklyMeetingModal data={data} onClose={() => setShowWeeklySlide(false)} />
 )}
 {reportCardSt && (() => {
 const info = getStudentFullSummary(reportCardSt);
@@ -2955,6 +3098,162 @@ className="w-full p-2.5 rounded-xl border border-teal-200 bg-teal-50/40"
 </div>
 </Modal>
 )}
+</div>
+);
+}
+function GvcnWeeklyMeetingModal({ data, onClose }) {
+const MONTHS = ["Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12", "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5"];
+const WEEKS = Array.from({ length: 35 }, (_, i) => `Tuần ${i + 1}`);
+const curMonth = "Tháng " + (new Date().getMonth() + 1);
+const [selMonth, setSelMonth] = useState(MONTHS.includes(curMonth) ? curMonth : "ALL");
+const [selWeek, setSelWeek] = useState("ALL");
+const students = data.students || [];
+const logs = (data.activity_logs || []).filter((a) => (selMonth === "ALL" || a.thang === selMonth) && (selWeek === "ALL" || a.tuan === selWeek));
+const stMap = {};
+students.forEach((s) => { stMap[String(s.ma_hs || "").toUpperCase()] = s; });
+const seating = data.class_seating || { num_groups: 4, seats: {} };
+const numGroups = Math.max(2, Math.min(5, Number(seating.num_groups) || 4));
+const stTeamMap = {};
+const seatEntries = Object.entries(seating.seats || {}).filter(([, v]) => v);
+if (seatEntries.length > 0) {
+seatEntries.forEach(([k, mhs]) => {
+const g = parseInt(k.split("-")[0], 10);
+if (g >= 0 && g < numGroups) stTeamMap[String(mhs).toUpperCase()] = g;
+});
+} else {
+const chunk = Math.ceil(students.length / numGroups) || 1;
+students.forEach((s, i) => { stTeamMap[String(s.ma_hs).toUpperCase()] = Math.min(numGroups - 1, Math.floor(i / chunk)); });
+}
+const teamStats = Array.from({ length: numGroups }, (_, g) => ({ name: `Tổ ${g + 1}`, cong: 0, tru: 0, net: 0 }));
+const studentNet = {};
+logs.forEach((a) => {
+const k = String(a.ma_hs || "").toUpperCase();
+const d = Number(a.diem) || 0;
+studentNet[k] = (studentNet[k] || 0) + d;
+const g = stTeamMap[k];
+if (g !== undefined && teamStats[g]) {
+if (d >= 0) teamStats[g].cong += d; else teamStats[g].tru += Math.abs(d);
+teamStats[g].net += d;
+}
+});
+const rankedTeams = [...teamStats].sort((a, b) => b.net - a.net || b.cong - a.cong);
+const topIndividuals = Object.entries(studentNet)
+.filter(([, net]) => net > 0)
+.sort((a, b) => b[1] - a[1])
+.slice(0, 6)
+.map(([k, net]) => ({ name: stMap[k]?.ho_ten || k, net }));
+const needRemind = Object.entries(studentNet)
+.filter(([, net]) => net < 0)
+.sort((a, b) => a[1] - b[1])
+.slice(0, 5)
+.map(([k, net]) => ({ name: stMap[k]?.ho_ten || k, net }));
+const openNotices = (data.class_notices || []).filter((n) => n.hien_thi === "MO").slice(0, 3);
+const duty = data.class_duty_roster;
+return (
+<div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white overflow-y-auto p-4 sm:p-8">
+<div className="max-w-6xl mx-auto space-y-6">
+<div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+<div>
+<div className="text-xs font-bold uppercase tracking-widest text-amber-300">{data.config.school_name} • Năm học {data.config.school_year}</div>
+<h1 className="text-2xl sm:text-3xl font-extrabold mt-1">📺 SINH HOẠT LỚP {data.gvcn.lop} — {selWeek === "ALL" ? (selMonth === "ALL" ? "TỔNG HỢP" : selMonth.toUpperCase()) : `${selWeek.toUpperCase()} (${selMonth})`}</h1>
+<p className="text-sm text-indigo-200 mt-0.5">GVCN: <b>{data.gvcn.ho_ten}</b> • Sĩ số: <b>{students.length} học sinh</b></p>
+</div>
+<div className="flex flex-wrap items-center gap-2">
+<select value={selMonth} onChange={(e) => setSelMonth(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+<option value="ALL" className="text-slate-900">Tất cả tháng</option>
+{MONTHS.map((m) => <option key={m} value={m} className="text-slate-900">{m}</option>)}
+</select>
+<select value={selWeek} onChange={(e) => setSelWeek(e.target.value)} className="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+<option value="ALL" className="text-slate-900">Tất cả tuần</option>
+{WEEKS.map((w) => <option key={w} value={w} className="text-slate-900">{w}</option>)}
+</select>
+<button onClick={onClose} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
+✕ Đóng trình chiếu
+</button>
+</div>
+</div>
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+<div className="bg-white/10 backdrop-blur border border-white/15 rounded-3xl p-5 space-y-3">
+<h2 className="text-lg font-extrabold text-amber-300">🏆 XẾP HẠNG THI ĐUA CÁC TỔ</h2>
+<div className="space-y-2.5">
+{rankedTeams.map((t, idx) => (
+<div key={t.name} className={`p-3.5 rounded-2xl flex items-center justify-between ${idx === 0 ? "bg-amber-400/20 border border-amber-300/50" : "bg-white/5 border border-white/10"}`}>
+<div className="flex items-center gap-3">
+<span className="text-2xl">{idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`}</span>
+<div>
+<div className="text-base font-extrabold">{t.name}</div>
+<div className="text-xs text-indigo-200">Cộng: <b className="text-emerald-300">+{t.cong}</b> • Trừ: <b className="text-rose-300">-{t.tru}</b></div>
+</div>
+</div>
+<div className={`text-2xl font-extrabold ${t.net >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+{t.net >= 0 ? `+${t.net}` : t.net} đ
+</div>
+</div>
+))}
+</div>
+</div>
+<div className="bg-white/10 backdrop-blur border border-white/15 rounded-3xl p-5 space-y-4">
+<div>
+<h2 className="text-lg font-extrabold text-emerald-300 mb-2.5">🌟 GƯƠNG MẶT TIÊU BIỂU</h2>
+{topIndividuals.length ? (
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+{topIndividuals.map((st, i) => (
+<div key={i} className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-between">
+<span className="font-bold text-sm truncate">{i === 0 ? "🥇 " : i === 1 ? "🥈 " : i === 2 ? "🥉 " : "⭐ "}{st.name}</span>
+<span className="font-extrabold text-emerald-300 ml-2">+{st.net}đ</span>
+</div>
+))}
+</div>
+) : (
+<p className="text-sm text-indigo-200 italic">Chưa có lượt cộng điểm trong tuần/tháng này.</p>
+)}
+</div>
+{needRemind.length > 0 && (
+<div className="pt-3 border-t border-white/15">
+<h3 className="text-sm font-extrabold text-rose-300 mb-2">⚠️ CẦN CỐ GẮNG RÈN LUYỆN NỀ NẾP HƠN</h3>
+<div className="flex flex-wrap gap-2">
+{needRemind.map((st, i) => (
+<span key={i} className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-xs font-bold">
+{st.name} ({st.net}đ)
+</span>
+))}
+</div>
+</div>
+)}
+</div>
+<div className="bg-white/10 backdrop-blur border border-white/15 rounded-3xl p-5 space-y-3">
+<h2 className="text-lg font-extrabold text-cyan-300">🧹 LỊCH TRỰC NHẬT ({duty?.current_week || "Tuần tới"})</h2>
+{duty && Array.isArray(duty.schedule) ? (
+<div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+{duty.schedule.map((r, i) => (
+<div key={i} className="p-3 rounded-2xl bg-white/5 border border-white/10 text-center">
+<div className="text-xs font-bold text-cyan-200">{r.day}</div>
+<div className="text-lg font-extrabold text-white mt-0.5">{r.team}</div>
+<div className="text-[11px] text-indigo-200 mt-0.5">{r.task}</div>
+</div>
+))}
+</div>
+) : (
+<p className="text-sm text-indigo-200 italic">Chưa thiết lập lịch trực nhật.</p>
+)}
+</div>
+<div className="bg-white/10 backdrop-blur border border-white/15 rounded-3xl p-5 space-y-3">
+<h2 className="text-lg font-extrabold text-sky-300">📢 THÔNG BÁO & DẶN DÒ TUẦN TỚI</h2>
+{openNotices.length ? (
+<div className="space-y-2.5">
+{openNotices.map((n) => (
+<div key={n.id} className="p-3.5 rounded-2xl bg-white/5 border border-white/15">
+<div className="font-extrabold text-base text-amber-200">📌 {n.tieu_de}</div>
+<p className="text-sm text-indigo-100 mt-1 whitespace-pre-line">{n.noi_dung}</p>
+</div>
+))}
+</div>
+) : (
+<p className="text-sm text-indigo-200 italic">Chưa có thông báo lớp nào đang mở.</p>
+)}
+</div>
+</div>
+</div>
 </div>
 );
 }
@@ -3767,7 +4066,7 @@ return (
 { id: "plans", label: `📆 3. Kế hoạch (${plans.length})` },
 { id: "special", label: `🎯 4. HS đặc biệt (${specials.length})` },
 { id: "meetings", label: `🤝 5. Họp PH & Liên hệ (${meetings.length})` },
-{ id: "summary", label: "📊 6. Tổng hợp cuối kỳ" },
+{ id: "summary", label: "🏆 6. Rèn luyện & Xét TT22" },
 { id: "seating", label: "🪑 7. Sơ đồ chỗ ngồi" }
 ].map((t) => (
 <button
@@ -4227,11 +4526,16 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 </div>
 )}
 {secTab === "summary" && (
+<div className="space-y-4">
 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
 <h3 className="text-sm font-extrabold text-slate-900">📊 Tổng hợp tự động hồ sơ cuối kỳ — Lớp {data.gvcn.lop}</h3>
-<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động và sổ chủ nhiệm. Bấm nút phía trên để xuất trọn bộ ra Word (.doc) hoặc In/PDF A4 nộp kiểm tra hồ sơ.</p>
+<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động và sổ chủ nhiệm. Bấm nút để xuất trọn bộ ra Word (.doc) hoặc In/PDF A4 nộp kiểm tra hồ sơ.</p>
+</div>
+<div className="flex gap-2">
+<button onClick={exportWordDoc} className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">📄 Tải file Word (.doc)</button>
+<button onClick={printPdfBook} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">🖨️ In / Lưu PDF</button>
 </div>
 </div>
 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
@@ -4252,13 +4556,15 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 <div className="text-[11px] text-purple-700 font-semibold">Kế hoạch / Biên bản họp PH</div>
 </div>
 </div>
-<div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
-<span>✅ Hồ sơ Sổ Chủ Nhiệm đã sẵn sàng in/xuất nộp Ban Giám Hiệu (đầy đủ 6 phần + khung ký duyệt).</span>
-<div className="flex gap-2">
-<button onClick={exportWordDoc} className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">📄 Tải file Word (.doc)</button>
-<button onClick={printPdfBook} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">🖨️ In / Lưu PDF</button>
 </div>
-</div>
+<GvcnTt22ConductAwardsPanel
+conductData={book.conduct_tt22 || { HK1: {}, HK2: {}, CN: {} }}
+data={data}
+openExams={openExams}
+saving={saving}
+onSave={(nextConduct) => saveSection("conduct_tt22", nextConduct, "✅ Đã lưu Xếp loại Rèn luyện & Xét Danh hiệu Thông tư 22!")}
+notify={notify}
+/>
 </div>
 )}
 {secTab === "seating" && (
@@ -4274,6 +4580,180 @@ onSave={(nextSeating) => saveSection("seating", nextSeating, `✅ Đã lưu Sơ 
 notify={notify}
 />
 )}
+</div>
+);
+}
+function GvcnTt22ConductAwardsPanel({ conductData, data, openExams, saving, onSave, notify }) {
+const [sem, setSem] = useState("HK1"); // "HK1" | "HK2" | "CN"
+const [conduct, setConduct] = useState(() => ({ HK1: { ...(conductData.HK1 || {}) }, HK2: { ...(conductData.HK2 || {}) }, CN: { ...(conductData.CN || {}) } }));
+const students = data.students || [];
+const txSubjects = data.tx_subjects || ["Toán", "Văn", "Tiếng Anh", "KHTN", "LS&ĐL", "GDCD", "Công nghệ", "Tin"];
+const txScores = data.tx_scores || [];
+const latestExam = openExams && openExams.length > 0 ? openExams[openExams.length - 1] : null;
+const RL_LABELS = { TOT: "Tốt", KHA: "Khá", DAT: "Đạt", CHUA_DAT: "Chưa đạt" };
+const evalRows = students.map((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const myTx = txScores.filter((t) => String(t.ma_hs || "").toUpperCase() === mhs && (sem === "CN" ? (t.hoc_ky === "CN" || t.hoc_ky === "HK2") : t.hoc_ky === sem));
+const dtbVals = txSubjects.map((mon) => {
+const f = myTx.find((t) => t.mon_hoc === mon);
+return f ? f.dtb : "";
+}).filter((v) => v !== "" && v !== null && v !== undefined);
+let htCode = "CHUA_DU";
+let htLabel = "Chưa đủ điểm";
+let ge9Count = 0;
+let avgShow = null;
+if (dtbVals.length >= txSubjects.length) {
+const res = classifyTT22(dtbVals, txSubjects.length);
+htCode = res.code;
+htLabel = res.label;
+const nums = dtbVals.map((v) => parseFloat(String(v).replace(",", "."))).filter((n) => !isNaN(n));
+ge9Count = nums.filter((n) => n >= 9.0).length;
+avgShow = nums.length ? +(nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2) : null;
+} else if (latestExam) {
+const rk = (data.rankings?.[latestExam.ma_ky_thi] || {})[st.ma_hs];
+if (rk && rk.avg != null) {
+avgShow = Number(rk.avg);
+if (avgShow >= 8.0) { htCode = "TOT"; htLabel = "Tốt (tạm tính)"; }
+else if (avgShow >= 6.5) { htCode = "KHA"; htLabel = "Khá (tạm tính)"; }
+else if (avgShow >= 5.0) { htCode = "DAT"; htLabel = "Đạt (tạm tính)"; }
+else { htCode = "CHUA_DAT"; htLabel = "Chưa đạt (tạm tính)"; }
+}
+}
+const rlCode = (conduct[sem] || {})[mhs] || "";
+const myRecs = (data.class_records || []).filter((r) => String(r.ma_hs || "").toUpperCase() === mhs);
+const kp = myRecs.reduce((a, r) => a + (Number(r.nghi_khong_phep) || 0), 0);
+const actNet = (data.activity_logs || []).filter((a) => String(a.ma_hs || "").toUpperCase() === mhs).reduce((a, x) => a + (Number(x.diem) || 0), 0);
+let award = "";
+if (htCode === "TOT" && rlCode === "TOT") {
+award = ge9Count >= 6 ? "HS_XUAT_SAC" : "HS_GIOI";
+} else if (htCode === "CHUA_DAT" || rlCode === "CHUA_DAT") {
+award = "THI_LAI_RL_HE";
+}
+return { ...st, mhs, avgShow, htCode, htLabel, rlCode, kp, actNet, award };
+});
+const setStudentRl = (mhs, val) => {
+setConduct((prev) => ({ ...prev, [sem]: { ...(prev[sem] || {}), [mhs]: val } }));
+};
+const setAllTot = () => {
+const map = {};
+students.forEach((s) => { map[String(s.ma_hs || "").toUpperCase()] = "TOT"; });
+setConduct((prev) => ({ ...prev, [sem]: map }));
+notify("✅ Đã đặt mặc định Rèn luyện = Tốt cho cả lớp! Hãy điều chỉnh riêng vài em nếu cần rồi bấm Lưu.");
+};
+const autoSuggestRl = () => {
+const map = {};
+evalRows.forEach((r) => {
+if (r.kp >= 3 || r.actNet <= -8) map[r.mhs] = "DAT";
+else if (r.kp >= 1 || r.actNet < 0) map[r.mhs] = "KHA";
+else map[r.mhs] = "TOT";
+});
+setConduct((prev) => ({ ...prev, [sem]: map }));
+notify("✨ Đã gợi ý Rèn luyện tự động dựa trên chuyên cần & thi đua hoạt động!");
+};
+const pctStr = (cnt) => students.length ? `${cnt} (${((cnt / students.length) * 100).toFixed(1)}%)` : "0 (0%)";
+const cntRl = (code) => evalRows.filter((r) => r.rlCode === code).length;
+const cntHt = (code) => evalRows.filter((r) => r.htCode === code).length;
+const cntXs = evalRows.filter((r) => r.award === "HS_XUAT_SAC").length;
+const cntGioi = evalRows.filter((r) => r.award === "HS_GIOI").length;
+const cntThiLai = evalRows.filter((r) => r.award === "THI_LAI_RL_HE").length;
+const exportTt22Excel = () => {
+const semLbl = sem === "HK1" ? "HocKy1" : sem === "HK2" ? "HocKy2" : "CaNam";
+const aoa = [
+[`BÁO CÁO XẾP LOẠI HỌC TẬP, RÈN LUYỆN & DANH HIỆU (TT22) — LỚP ${data.gvcn.lop} (${sem})`],
+["STT", "SBD", "Họ và tên", "ĐTB", "Kết quả Học tập", "Kết quả Rèn luyện", "Nghỉ KP", "Điểm thi đua", "Danh hiệu / Diện cuối kỳ"]
+];
+evalRows.forEach((r, idx) => {
+const awTxt = r.award === "HS_XUAT_SAC" ? "Học sinh Xuất sắc" : r.award === "HS_GIOI" ? "Học sinh Giỏi" : r.award === "THI_LAI_RL_HE" ? "Thi lại / RL trong hè" : "";
+aoa.push([idx + 1, r.sbd || r.ma_hs, r.ho_ten, r.avgShow !== null ? r.avgShow : "", r.htLabel, RL_LABELS[r.rlCode] || "", r.kp, r.actNet, awTxt]);
+});
+const wb = XLSX.utils.book_new();
+const ws = XLSX.utils.aoa_to_sheet(aoa);
+ws["!cols"] = [{ wch: 6 }, { wch: 14 }, { wch: 24 }, { wch: 8 }, { wch: 18 }, { wch: 16 }, { wch: 9 }, { wch: 12 }, { wch: 22 }];
+XLSX.utils.book_append_sheet(wb, ws, "TongHop_TT22");
+XLSX.writeFile(wb, `BaoCao_TT22_Lop_${data.gvcn.lop}_${semLbl}.xlsx`);
+notify("📤 Đã xuất Báo cáo Xếp loại & Danh hiệu Thông tư 22 ra Excel!");
+};
+return (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+<div className="flex flex-wrap items-center gap-2">
+<h3 className="text-sm font-extrabold text-slate-900">🏆 Đánh giá Rèn luyện & Xét Danh hiệu (Thông tư 22)</h3>
+<div className="flex rounded-xl bg-slate-100 p-0.5 text-xs font-bold">
+{[{ id: "HK1", l: "Học kỳ I" }, { id: "HK2", l: "Học kỳ II" }, { id: "CN", l: "Cả năm" }].map((x) => (
+<button key={x.id} type="button" onClick={() => setSem(x.id)} className={`px-3 py-1 rounded-lg transition ${sem === x.id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>{x.l}</button>
+))}
+</div>
+</div>
+<div className="flex flex-wrap items-center gap-1.5">
+<button type="button" onClick={setAllTot} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">✓ Tất cả = Tốt</button>
+<button type="button" onClick={autoSuggestRl} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100">✨ Gợi ý tự động</button>
+<button type="button" onClick={exportTt22Excel} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white">📤 Xuất Excel TT22</button>
+<button type="button" disabled={saving} onClick={() => onSave(conduct)} className="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white">
+{saving ? "Đang lưu..." : "💾 Lưu Rèn luyện"}
+</button>
+</div>
+</div>
+<div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+<div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1">
+<div className="font-extrabold text-indigo-950">📚 Thống kê Học tập ({sem})</div>
+<div>Tốt: <b>{pctStr(cntHt("TOT"))}</b> • Khá: <b>{pctStr(cntHt("KHA"))}</b></div>
+<div>Đạt: <b>{pctStr(cntHt("DAT"))}</b> • Chưa đạt: <b className="text-rose-600">{pctStr(cntHt("CHUA_DAT"))}</b></div>
+</div>
+<div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1">
+<div className="font-extrabold text-teal-950">🌟 Thống kê Rèn luyện ({sem})</div>
+<div>Tốt: <b>{pctStr(cntRl("TOT"))}</b> • Khá: <b>{pctStr(cntRl("KHA"))}</b></div>
+<div>Đạt: <b>{pctStr(cntRl("DAT"))}</b> • Chưa đạt: <b className="text-rose-600">{pctStr(cntRl("CHUA_DAT"))}</b></div>
+</div>
+<div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+<div className="font-extrabold text-amber-950">🏆 Danh hiệu & Diện cuối kỳ</div>
+<div>HS Xuất sắc: <b className="text-emerald-700">{cntXs}</b> • HS Giỏi: <b className="text-sky-700">{cntGioi}</b></div>
+<div>Thi lại / RL hè: <b className="text-rose-600">{cntThiLai}</b></div>
+</div>
+</div>
+<div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+<table className="w-full text-xs text-left">
+<thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200 sticky top-0">
+<tr>
+<th className="p-2">SBD</th>
+<th className="p-2">Họ và tên</th>
+<th className="p-2 text-center">ĐTB</th>
+<th className="p-2">Kết quả Học tập</th>
+<th className="p-2 text-center">KP / Thi đua</th>
+<th className="p-2 w-36">Kết quả Rèn luyện</th>
+<th className="p-2">Danh hiệu tự động (TT22)</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{evalRows.map((r) => (
+<tr key={r.ma_hs} className="hover:bg-slate-50">
+<td className="p-2 font-bold text-indigo-800 whitespace-nowrap">{r.sbd || r.ma_hs}</td>
+<td className="p-2 font-bold text-slate-900 whitespace-nowrap">{r.ho_ten}</td>
+<td className="p-2 text-center font-extrabold">{r.avgShow !== null ? r.avgShow.toFixed(2) : "—"}</td>
+<td className="p-2 font-semibold text-slate-700">{r.htLabel}</td>
+<td className="p-2 text-center whitespace-nowrap text-[11px]">
+<span className={r.kp > 0 ? "text-rose-600 font-bold" : "text-slate-400"}>{r.kp} KP</span> •{" "}
+<span className={r.actNet >= 0 ? "text-emerald-700 font-bold" : "text-rose-600 font-bold"}>{r.actNet >= 0 ? `+${r.actNet}` : r.actNet}đ</span>
+</td>
+<td className="p-1.5">
+<select value={r.rlCode} onChange={(e) => setStudentRl(r.mhs, e.target.value)} className={`w-full p-1.5 rounded-lg border font-bold text-xs ${r.rlCode === "TOT" ? "bg-emerald-50 border-emerald-300 text-emerald-900" : r.rlCode === "KHA" ? "bg-sky-50 border-sky-300 text-sky-900" : r.rlCode === "DAT" ? "bg-amber-50 border-amber-300 text-amber-900" : r.rlCode === "CHUA_DAT" ? "bg-rose-50 border-rose-300 text-rose-800" : "bg-white border-slate-200 text-slate-500"}`}>
+<option value="">-- Chọn --</option>
+<option value="TOT">Tốt</option>
+<option value="KHA">Khá</option>
+<option value="DAT">Đạt</option>
+<option value="CHUA_DAT">Chưa đạt</option>
+</select>
+</td>
+<td className="p-2 whitespace-nowrap">
+{r.award === "HS_XUAT_SAC" && <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">🏆 HS Xuất sắc</span>}
+{r.award === "HS_GIOI" && <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800">🏅 HS Giỏi</span>}
+{r.award === "THI_LAI_RL_HE" && <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">⚠️ Thi lại / RL hè</span>}
+{!r.award && <span className="text-[11px] text-slate-400">—</span>}
+</td>
+</tr>
+))}
+</tbody>
+</table>
+</div>
 </div>
 );
 }
