@@ -1839,6 +1839,14 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex item
 </span>
 )}
 </button>
+<button
+onClick={() => setGvTab("homeroom_book")}
+className={`px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 ${gvTab === "homeroom_book" ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200"}`}
+title="Sổ chủ nhiệm điện tử — 100% nội bộ, chỉ riêng GVCN thấy"
+>
+<span>📓 Sổ Chủ Nhiệm</span>
+<span className="text-[10px] opacity-80">🔒</span>
+</button>
 </div>
 {gvTab === "exams" && activeExam && (
 <div className="flex flex-wrap items-center gap-1.5">
@@ -1852,6 +1860,13 @@ className={`px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex item
 data={data}
 openExams={openExams}
 onSelectStudent={(st) => setPreviewStudent(st)}
+notify={notify}
+/>
+) : gvTab === "homeroom_book" ? (
+<GvcnHomeroomBookPanel
+token={token}
+data={data}
+openExams={openExams}
 notify={notify}
 />
 ) : gvTab === "class_mgr" ? (
@@ -3172,6 +3187,627 @@ className="w-full p-2.5 text-xs text-center font-extrabold rounded-xl border bor
 ))}
 </tbody>
 </table>
+</div>
+</div>
+)}
+</div>
+);
+}
+function GvcnHomeroomBookPanel({ token, data, openExams, notify }) {
+const [book, setBook] = useState(null);
+const [loading, setLoading] = useState(true);
+const [saving, setSaving] = useState(false);
+const [secTab, setSecTab] = useState("profile");
+const [stSearch, setStSearch] = useState("");
+const [planForm, setPlanForm] = useState({ id: "", ky_thoi_gian: "Tháng 9", chu_diem: "", noi_dung: "", ket_qua: "" });
+const [specialForm, setSpecialForm] = useState({ id: "", ma_hs: "", nhom: "Học sinh yếu cần phụ đạo", bieu_hien: "", bien_phap: "", chuyen_bien: "" });
+const [meetingForm, setMeetingForm] = useState({ id: "", ngay: new Date().toISOString().slice(0, 10), loai: "HOP_PH", tieu_de: "", si_so_tham_du: "", noi_dung: "", y_kien_ph: "" });
+const students = data.students || [];
+const maleCount = students.filter((s) => /nam/i.test(String(s.gioi_tinh || ""))).length;
+const femaleCount = students.length - maleCount;
+useEffect(() => {
+let alive = true;
+(async () => {
+setLoading(true);
+const res = await api("/api/gvcn/homeroom-book/get", { method: "POST", body: JSON.stringify({}) }, token);
+if (!alive) return;
+setLoading(false);
+if (res.ok && res.data?.book) {
+setBook(res.data.book);
+} else {
+notify(res.data?.error || "Không tải được Sổ chủ nhiệm", "err");
+}
+})();
+return () => { alive = false; };
+}, [token]);
+const saveSection = async (section, sectionData, okMsg) => {
+setSaving(true);
+const res = await api("/api/gvcn/homeroom-book/save", {
+method: "POST",
+body: JSON.stringify({ section, data: sectionData })
+}, token);
+setSaving(false);
+if (res.ok && res.data?.book) {
+setBook(res.data.book);
+notify(okMsg || "✅ Đã lưu Sổ chủ nhiệm!");
+return true;
+}
+notify(res.data?.error || "Lỗi lưu Sổ chủ nhiệm", "err");
+return false;
+};
+const classRecords = data.class_records || [];
+const activityLogs = data.activity_logs || [];
+const totalCP = classRecords.reduce((a, r) => a + (Number(r.nghi_co_phep) || 0), 0);
+const totalKP = classRecords.reduce((a, r) => a + (Number(r.nghi_khong_phep) || 0), 0);
+const totalDM = classRecords.reduce((a, r) => a + (Number(r.di_muon) || 0), 0);
+const totalActCong = activityLogs.filter((a) => (Number(a.diem) || 0) >= 0).length;
+const totalActTru = activityLogs.filter((a) => (Number(a.diem) || 0) < 0).length;
+const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+const buildOfficialBookHtml = () => {
+const b = book || {};
+const pf = b.profile || {};
+const ct = pf.chi_tieu || {};
+const bcs = pf.ban_can_su || [];
+const gvbm = pf.gvbm || [];
+const stInfo = b.student_info || {};
+const plans = b.plans || [];
+const specials = b.special_students || [];
+const meetings = b.meetings || [];
+const studentRowsHtml = students.map((st, idx) => {
+const inf = stInfo[String(st.ma_hs || "").toUpperCase()] || {};
+return `<tr>
+<td style="text-align:center">${idx + 1}</td>
+<td><b>${escHtml(st.ho_ten)}</b><br/><small>SBD: ${escHtml(st.sbd || st.ma_hs)}</small></td>
+<td style="text-align:center">${escHtml(st.ngay_sinh || "")}</td>
+<td style="text-align:center">${escHtml(st.gioi_tinh || "")}</td>
+<td>${escHtml(inf.ten_bo || "")}${inf.sdt_bo ? " (" + escHtml(inf.sdt_bo) + ")" : ""}</td>
+<td>${escHtml(inf.ten_me || "")}${inf.sdt_me ? " (" + escHtml(inf.sdt_me) + ")" : ""}</td>
+<td>${escHtml(inf.dia_chi || "")}${inf.dien_chinh_sach ? "<br/><i>" + escHtml(inf.dien_chinh_sach) + "</i>" : ""}</td>
+</tr>`;
+}).join("");
+return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
+<head>
+<meta charset="utf-8"/>
+<title>Sổ Chủ Nhiệm Lớp ${escHtml(data.gvcn.lop)} — ${escHtml(data.config.school_name)}</title>
+<style>
+@page { size: A4 portrait; margin: 18mm 16mm 18mm 20mm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 12pt; color: #111; line-height: 1.45; }
+h1, h2, h3 { margin: 8pt 0 6pt; }
+h1 { font-size: 16pt; text-align: center; text-transform: uppercase; }
+h2 { font-size: 13pt; text-transform: uppercase; border-bottom: 1pt solid #333; padding-bottom: 2pt; margin-top: 16pt; page-break-after: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 10.5pt; }
+th, td { border: 1px solid #444; padding: 4pt 6pt; vertical-align: top; }
+th { background: #f1f5f9; font-weight: bold; text-align: center; }
+.meta-box { border: 1px solid #444; padding: 8pt 12pt; margin: 8pt 0; }
+.sig-table, .sig-table td { border: none; text-align: center; padding-top: 18pt; }
+.page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+<table class="sig-table" style="margin-top:0">
+<tr>
+<td style="width:45%;padding-top:0"><b>${escHtml(data.config.school_name)}</b><br/>Lớp chủ nhiệm: <b>${escHtml(data.gvcn.lop)}</b></td>
+<td style="width:55%;padding-top:0"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br/><u>Độc lập - Tự do - Hạnh phúc</u></td>
+</tr>
+</table>
+<h1>SỔ CHỦ NHIỆM LỚP ${escHtml(data.gvcn.lop)}</h1>
+<p style="text-align:center;margin-top:0"><b>Năm học:</b> ${escHtml(data.config.school_year)} &nbsp;|&nbsp; <b>Giáo viên chủ nhiệm:</b> ${escHtml(data.gvcn.ho_ten)} &nbsp;|&nbsp; <b>Sĩ số:</b> ${students.length} (Nam: ${maleCount}, Nữ: ${femaleCount})</p>
+<h2>I. ĐẶC ĐIỂM TÌNH HÌNH, CHỈ TIÊU & TỔ CHỨC LỚP</h2>
+<div class="meta-box">
+<p><b>1. Thuận lợi:</b><br/>${escHtml(pf.dac_diem_thuan_loi || "(Chưa ghi)")}</p>
+<p><b>2. Khó khăn:</b><br/>${escHtml(pf.dac_diem_kho_khan || "(Chưa ghi)")}</p>
+<p><b>3. Chỉ tiêu phấn đấu năm học:</b> Học tập Tốt: <b>${escHtml(ct.hoc_tap_tot || "—")}</b>; Khá: <b>${escHtml(ct.hoc_tap_kha || "—")}</b>; Đạt: <b>${escHtml(ct.hoc_tap_dat || "—")}</b> | Rèn luyện Tốt: <b>${escHtml(ct.ren_luyen_tot || "—")}</b>; Khá: <b>${escHtml(ct.ren_luyen_kha || "—")}</b> | Chuyên cần: <b>${escHtml(ct.chuyen_can_pct || "—")}</b> | Danh hiệu: <b>${escHtml(ct.danh_hieu_lop || "—")}</b>.</p>
+</div>
+<h3>4. Ban cán sự lớp</h3>
+<table>
+<thead><tr><th style="width:8%">STT</th><th style="width:30%">Chức vụ</th><th style="width:32%">Họ và tên</th><th>Ghi chú</th></tr></thead>
+<tbody>${bcs.length ? bcs.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${escHtml(x.chuc_vu)}</td><td>${escHtml(x.ho_ten)}</td><td>${escHtml(x.ghi_chu)}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center">Chưa cập nhật</td></tr>`}</tbody>
+</table>
+<h3>5. Danh sách Giáo viên bộ môn</h3>
+<table>
+<thead><tr><th style="width:8%">STT</th><th style="width:22%">Môn học</th><th style="width:32%">Họ tên GVBM</th><th style="width:18%">Điện thoại</th><th>Ghi chú</th></tr></thead>
+<tbody>${gvbm.length ? gvbm.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${escHtml(x.mon)}</td><td>${escHtml(x.ho_ten)}</td><td>${escHtml(x.sdt)}</td><td>${escHtml(x.ghi_chu)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa cập nhật</td></tr>`}</tbody>
+</table>
+<h2 class="page-break">II. DANH SÁCH LÝ LỊCH HỌC SINH & PHỤ HUYNH</h2>
+<table>
+<thead><tr><th style="width:5%">STT</th><th style="width:20%">Họ tên HS</th><th style="width:11%">Ngày sinh</th><th style="width:7%">GT</th><th style="width:19%">Họ tên & SĐT Bố</th><th style="width:19%">Họ tên & SĐT Mẹ</th><th>Địa chỉ / Diện chính sách</th></tr></thead>
+<tbody>${studentRowsHtml}</tbody>
+</table>
+<h2 class="page-break">III. KẾ HOẠCH CHỦ NHIỆM (THÁNG / TUẦN)</h2>
+<table>
+<thead><tr><th style="width:15%">Thời gian</th><th style="width:22%">Chủ điểm</th><th style="width:38%">Nội dung kế hoạch</th><th>Kết quả thực hiện</th></tr></thead>
+<tbody>${plans.length ? plans.map((p) => `<tr><td><b>${escHtml(p.ky_thoi_gian)}</b></td><td>${escHtml(p.chu_diem)}</td><td>${escHtml(p.noi_dung)}</td><td>${escHtml(p.ket_qua)}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center">Chưa có kế hoạch</td></tr>`}</tbody>
+</table>
+<h2>IV. THEO DÕI HỌC SINH CẦN QUAN TÂM ĐẶC BIỆT</h2>
+<table>
+<thead><tr><th style="width:18%">Họ tên HS</th><th style="width:18%">Nhóm đối tượng</th><th style="width:22%">Biểu hiện</th><th style="width:22%">Biện pháp giáo dục</th><th>Chuyển biến</th></tr></thead>
+<tbody>${specials.length ? specials.map((s) => `<tr><td><b>${escHtml(s.ho_ten)}</b></td><td>${escHtml(s.nhom)}</td><td>${escHtml(s.bieu_hien)}</td><td>${escHtml(s.bien_phap)}</td><td>${escHtml(s.chuyen_bien)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa có ghi nhận</td></tr>`}</tbody>
+</table>
+<h2>V. BIÊN BẢN HỌP PHHS & NHẬT KÝ LIÊN HỆ GIA ĐÌNH</h2>
+<table>
+<thead><tr><th style="width:12%">Ngày</th><th style="width:15%">Hình thức</th><th style="width:20%">Tiêu đề / Sĩ số</th><th style="width:28%">Nội dung chính</th><th>Ý kiến PH & Phối hợp</th></tr></thead>
+<tbody>${meetings.length ? meetings.map((m) => `<tr><td>${escHtml(m.ngay)}</td><td>${m.loai === "HOP_PH" ? "Họp PHHS" : "Liên hệ riêng"}</td><td><b>${escHtml(m.tieu_de)}</b>${m.si_so_tham_du ? "<br/>Tham dự: " + escHtml(m.si_so_tham_du) : ""}</td><td>${escHtml(m.noi_dung)}</td><td>${escHtml(m.y_kien_ph)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa có biên bản</td></tr>`}</tbody>
+</table>
+<h2>VI. TỔNG HỢP TÌNH HÌNH LỚP (TỰ ĐỘNG TỪ HỆ THỐNG)</h2>
+<div class="meta-box">
+<p>• <b>Sĩ số lớp:</b> ${students.length} học sinh (Nam: ${maleCount}, Nữ: ${femaleCount}).</p>
+<p>• <b>Chuyên cần (tổng hợp các kỳ đã nhập):</b> Nghỉ có phép: <b>${totalCP}</b> buổi | Nghỉ không phép: <b>${totalKP}</b> buổi | Đi muộn: <b>${totalDM}</b> lượt.</p>
+<p>• <b>Thi đua hoạt động (Ngày/Tuần/Tháng):</b> <b>${totalActCong}</b> lượt cộng điểm khen thưởng | <b>${totalActTru}</b> lượt nhắc nhở nề nếp.</p>
+<p>• <b>Các kỳ thi đang có dữ liệu:</b> ${(openExams || []).map((e) => e.ten_ky_thi).join(", ") || "Chưa có"}.</p>
+</div>
+<table class="sig-table">
+<tr>
+<td style="width:50%"><b>XÁC NHẬN CỦA BAN GIÁM HIỆU</b><br/><i>(Ký, đóng dấu)</i><br/><br/><br/><br/></td>
+<td style="width:50%"><i>Ngày ...... tháng ...... năm ......</i><br/><b>GIÁO VIÊN CHỦ NHIỆM</b><br/><i>(Ký và ghi rõ họ tên)</i><br/><br/><br/><b>${escHtml(data.gvcn.ho_ten)}</b></td>
+</tr>
+</table>
+</body></html>`;
+};
+const exportWordDoc = () => {
+const html = buildOfficialBookHtml();
+const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = `SoChuNhiem_Lop_${data.gvcn.lop}_${String(data.config.school_year || "").replace(/\s+/g, "")}.doc`;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+notify("📄 Đã xuất Sổ Chủ Nhiệm ra file Word (.doc)!");
+};
+const printPdfBook = () => {
+const html = buildOfficialBookHtml();
+const w = window.open("", "_blank");
+if (!w) return notify("Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép popup để in/xuất PDF.", "err");
+w.document.open();
+w.document.write(html);
+w.document.close();
+setTimeout(() => { w.focus(); w.print(); }, 400);
+};
+if (loading || !book) {
+return (
+<div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+⏳ Đang tải Sổ Chủ Nhiệm điện tử lớp {data.gvcn.lop}...
+</div>
+);
+}
+const pf = book.profile || {};
+const ct = pf.chi_tieu || {};
+const bcs = pf.ban_can_su || [];
+const gvbm = pf.gvbm || [];
+const stInfo = book.student_info || {};
+const plans = book.plans || [];
+const specials = book.special_students || [];
+const meetings = book.meetings || [];
+const updateProfile = (patch) => setBook((prev) => ({ ...prev, profile: { ...(prev.profile || {}), ...patch } }));
+const updateChiTieu = (k, v) => updateProfile({ chi_tieu: { ...ct, [k]: v } });
+const updateStInfoField = (mhs, field, val) => {
+setBook((prev) => {
+const cur = prev.student_info || {};
+return { ...prev, student_info: { ...cur, [mhs]: { ...(cur[mhs] || {}), [field]: val } } };
+});
+};
+const filteredStudents = students.filter((s) => {
+const q = stSearch.trim().toLowerCase();
+if (!q) return true;
+return String(s.ho_ten || "").toLowerCase().includes(q) || String(s.sbd || s.ma_hs || "").toLowerCase().includes(q);
+});
+return (
+<div className="space-y-4">
+<div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+<div>
+<div className="flex items-center gap-2">
+<h2 className="text-sm sm:text-base font-extrabold">📓 SỔ CHỦ NHIỆM ĐIỆN TỬ — LỚP {data.gvcn.lop}</h2>
+<span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">🔒 100% NỘI BỘ GVCN</span>
+</div>
+<p className="text-[11px] text-slate-300 mt-0.5">Chỉ riêng GVCN lớp {data.gvcn.lop} xem và chỉnh sửa (không hiển thị trên tài khoản Phụ huynh/Học sinh). Hỗ trợ xuất hồ sơ cuối kỳ ra Word / PDF chuẩn A4.</p>
+</div>
+<div className="flex flex-wrap items-center gap-2">
+<button onClick={exportWordDoc} className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-white shadow-sm">
+📄 Xuất Word (.doc)
+</button>
+<button onClick={printPdfBook} className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm">
+🖨️ In / Xuất PDF (A4)
+</button>
+</div>
+</div>
+<div className="flex flex-wrap gap-1.5">
+{[
+{ id: "profile", label: "🏛️ 1. Thông tin lớp & BCS & GVBM" },
+{ id: "student_info", label: `👨‍👩‍👧 2. Lý lịch HS & PH (${students.length})` },
+{ id: "plans", label: `📆 3. Kế hoạch (${plans.length})` },
+{ id: "special", label: `🎯 4. HS đặc biệt (${specials.length})` },
+{ id: "meetings", label: `🤝 5. Họp PH & Liên hệ (${meetings.length})` },
+{ id: "summary", label: "📊 6. Tổng hợp cuối kỳ" }
+].map((t) => (
+<button
+key={t.id}
+onClick={() => setSecTab(t.id)}
+className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${secTab === t.id ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
+>
+{t.label}
+</button>
+))}
+</div>
+{secTab === "profile" && (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+<div>
+<h3 className="text-sm font-extrabold text-slate-900">🏛️ Đặc điểm tình hình, Chỉ tiêu & Tổ chức lớp {data.gvcn.lop}</h3>
+<p className="text-[11px] text-slate-500">Sĩ số hiện tại: <b>{students.length} HS</b> (Nam: <b>{maleCount}</b> • Nữ: <b>{femaleCount}</b>)</p>
+</div>
+<button disabled={saving} onClick={() => saveSection("profile", book.profile, "✅ Đã lưu Thông tin lớp, Ban cán sự & GVBM!")} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
+{saving ? "Đang lưu..." : "💾 Lưu mục 1"}
+</button>
+</div>
+<div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+<div>
+<label className="block font-bold text-emerald-800 mb-1">1. Thuận lợi đầu năm</label>
+<textarea rows={3} value={pf.dac_diem_thuan_loi || ""} onChange={(e) => updateProfile({ dac_diem_thuan_loi: e.target.value })} placeholder="VD: Đa số học sinh ngoan, phụ huynh quan tâm..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-rose-800 mb-1">2. Khó khăn cần khắc phục</label>
+<textarea rows={3} value={pf.dac_diem_kho_khan || ""} onChange={(e) => updateProfile({ dac_diem_kho_khan: e.target.value })} placeholder="VD: Một số em còn yếu môn Toán, hoàn cảnh gia đình khó khăn..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+</div>
+<div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+<div className="font-extrabold text-slate-800">3. Chỉ tiêu phấn đấu năm học {data.config.school_year}</div>
+<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+{[
+{ k: "hoc_tap_tot", l: "HT Tốt" }, { k: "hoc_tap_kha", l: "HT Khá" }, { k: "hoc_tap_dat", l: "HT Đạt" },
+{ k: "ren_luyen_tot", l: "RL Tốt" }, { k: "ren_luyen_kha", l: "RL Khá" },
+{ k: "chuyen_can_pct", l: "Chuyên cần" }, { k: "danh_hieu_lop", l: "Danh hiệu lớp" }
+].map((f) => (
+<div key={f.k}>
+<label className="block text-[10px] font-bold text-slate-500 mb-0.5">{f.l}</label>
+<input value={ct[f.k] || ""} onChange={(e) => updateChiTieu(f.k, e.target.value)} className="w-full p-2 rounded-lg border border-slate-200 bg-white font-semibold" />
+</div>
+))}
+</div>
+</div>
+<div className="space-y-2">
+<div className="flex items-center justify-between">
+<h4 className="text-xs font-extrabold text-slate-800">4. Ban cán sự lớp</h4>
+<button type="button" onClick={() => updateProfile({ ban_can_su: [...bcs, { chuc_vu: "Tổ trưởng", ho_ten: "", ghi_chu: "" }] })} className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold">+ Thêm chức vụ</button>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs">
+<thead className="bg-slate-50 text-slate-500"><tr><th className="p-2 text-left">Chức vụ</th><th className="p-2 text-left">Họ tên học sinh</th><th className="p-2 text-left">Ghi chú</th><th className="p-2 w-10"></th></tr></thead>
+<tbody className="divide-y divide-slate-100">
+{bcs.map((row, idx) => (
+<tr key={idx}>
+<td className="p-1.5"><input value={row.chuc_vu || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, chuc_vu: e.target.value } : r); updateProfile({ ban_can_su: next }); }} className="w-full p-1.5 rounded-lg border border-slate-200 font-semibold" /></td>
+<td className="p-1.5"><input value={row.ho_ten || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, ho_ten: e.target.value } : r); updateProfile({ ban_can_su: next }); }} placeholder="Nhập họ tên..." className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={row.ghi_chu || ""} onChange={(e) => { const next = bcs.map((r, i) => i === idx ? { ...r, ghi_chu: e.target.value } : r); updateProfile({ ban_can_su: next }); }} className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5 text-center"><button type="button" onClick={() => updateProfile({ ban_can_su: bcs.filter((_, i) => i !== idx) })} className="text-rose-600 font-bold">✕</button></td>
+</tr>
+))}
+</tbody>
+</table>
+</div>
+</div>
+<div className="space-y-2">
+<div className="flex items-center justify-between">
+<h4 className="text-xs font-extrabold text-slate-800">5. Danh sách Giáo viên bộ môn</h4>
+<button type="button" onClick={() => updateProfile({ gvbm: [...gvbm, { mon: "", ho_ten: "", sdt: "", ghi_chu: "" }] })} className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-bold">+ Thêm GVBM</button>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-xs">
+<thead className="bg-slate-50 text-slate-500"><tr><th className="p-2 text-left">Môn học</th><th className="p-2 text-left">Họ tên GVBM</th><th className="p-2 text-left">SĐT</th><th className="p-2 text-left">Ghi chú</th><th className="p-2 w-10"></th></tr></thead>
+<tbody className="divide-y divide-slate-100">
+{gvbm.map((row, idx) => (
+<tr key={idx}>
+<td className="p-1.5"><input value={row.mon || ""} onChange={(e) => { const next = gvbm.map((r, i) => i === idx ? { ...r, mon: e.target.value } : r); updateProfile({ gvbm: next }); }} placeholder="Toán, Văn..." className="w-full p-1.5 rounded-lg border border-slate-200 font-semibold" /></td>
+<td className="p-1.5"><input value={row.ho_ten || ""} onChange={(e) => { const next = gvbm.map((r, i) => i === idx ? { ...r, ho_ten: e.target.value } : r); updateProfile({ gvbm: next }); }} placeholder="Họ tên thầy/cô..." className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={row.sdt || ""} onChange={(e) => { const next = gvbm.map((r, i) => i === idx ? { ...r, sdt: e.target.value } : r); updateProfile({ gvbm: next }); }} placeholder="09..." className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={row.ghi_chu || ""} onChange={(e) => { const next = gvbm.map((r, i) => i === idx ? { ...r, ghi_chu: e.target.value } : r); updateProfile({ gvbm: next }); }} className="w-full p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5 text-center"><button type="button" onClick={() => updateProfile({ gvbm: gvbm.filter((_, i) => i !== idx) })} className="text-rose-600 font-bold">✕</button></td>
+</tr>
+))}
+{!gvbm.length && <tr><td colSpan="5" className="p-4 text-center text-slate-400 italic">Bấm "+ Thêm GVBM" để thêm danh sách giáo viên bộ môn dạy lớp.</td></tr>}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+)}
+{secTab === "student_info" && (
+<div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<h3 className="text-sm font-extrabold text-slate-900">👨‍👩‍👧 Sơ yếu lý lịch học sinh & Thông tin liên hệ Phụ huynh</h3>
+<div className="flex items-center gap-2">
+<input value={stSearch} onChange={(e) => setStSearch(e.target.value)} placeholder="🔍 Tìm tên / SBD..." className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 w-44" />
+<button disabled={saving} onClick={() => saveSection("student_info", book.student_info, "✅ Đã lưu Lý lịch HS & Thông tin Phụ huynh!")} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
+{saving ? "Đang lưu..." : "💾 Lưu bảng lý lịch"}
+</button>
+</div>
+</div>
+<div className="overflow-x-auto max-h-[540px] overflow-y-auto">
+<table className="w-full text-xs text-left">
+<thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200 sticky top-0">
+<tr>
+<th className="p-2">Học sinh</th>
+<th className="p-2">Họ tên Bố</th>
+<th className="p-2">SĐT Bố</th>
+<th className="p-2">Họ tên Mẹ</th>
+<th className="p-2">SĐT Mẹ</th>
+<th className="p-2">Địa chỉ</th>
+<th className="p-2">Diện chính sách / Lưu ý</th>
+</tr>
+</thead>
+<tbody className="divide-y divide-slate-100">
+{filteredStudents.map((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+const inf = stInfo[mhs] || {};
+return (
+<tr key={st.ma_hs} className="hover:bg-slate-50">
+<td className="p-2 whitespace-nowrap">
+<div className="font-bold text-slate-900">{st.ho_ten}</div>
+<div className="text-[10px] text-slate-400">{st.sbd || st.ma_hs} • {st.ngay_sinh || "—"}</div>
+</td>
+<td className="p-1.5"><input value={inf.ten_bo || ""} onChange={(e) => updateStInfoField(mhs, "ten_bo", e.target.value)} className="w-32 p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={inf.sdt_bo || ""} onChange={(e) => updateStInfoField(mhs, "sdt_bo", e.target.value)} placeholder="09..." className="w-28 p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={inf.ten_me || ""} onChange={(e) => updateStInfoField(mhs, "ten_me", e.target.value)} className="w-32 p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={inf.sdt_me || ""} onChange={(e) => updateStInfoField(mhs, "sdt_me", e.target.value)} placeholder="09..." className="w-28 p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={inf.dia_chi || ""} onChange={(e) => updateStInfoField(mhs, "dia_chi", e.target.value)} className="w-40 p-1.5 rounded-lg border border-slate-200" /></td>
+<td className="p-1.5"><input value={inf.dien_chinh_sach || ""} onChange={(e) => updateStInfoField(mhs, "dien_chinh_sach", e.target.value)} placeholder="Hộ cận nghèo, con TB..." className="w-36 p-1.5 rounded-lg border border-slate-200" /></td>
+</tr>
+);
+})}
+</tbody>
+</table>
+</div>
+</div>
+)}
+{secTab === "plans" && (
+<div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
+<h3 className="text-sm font-extrabold text-slate-900">{planForm.id ? "✏️ Sửa kế hoạch" : "➕ Thêm kế hoạch Tháng / Tuần"}</h3>
+<div className="grid grid-cols-2 gap-2">
+<div>
+<label className="block font-bold text-slate-500 mb-1">Thời gian</label>
+<input value={planForm.ky_thoi_gian} onChange={(e) => setPlanForm({ ...planForm, ky_thoi_gian: e.target.value })} placeholder="VD: Tháng 11 / Tuần 10" className="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Chủ điểm</label>
+<input value={planForm.chu_diem} onChange={(e) => setPlanForm({ ...planForm, chu_diem: e.target.value })} placeholder="VD: Tôn sư trọng đạo" className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Nội dung kế hoạch & hoạt động*</label>
+<textarea rows={4} value={planForm.noi_dung} onChange={(e) => setPlanForm({ ...planForm, noi_dung: e.target.value })} placeholder="Nội dung công tác chủ nhiệm, sinh hoạt lớp, phong trào..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Kết quả đánh giá / Rút kinh nghiệm</label>
+<textarea rows={2} value={planForm.ket_qua} onChange={(e) => setPlanForm({ ...planForm, ket_qua: e.target.value })} placeholder="Đã hoàn thành, tồn tại..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+<div className="flex gap-2">
+<button
+type="button"
+disabled={saving}
+onClick={async () => {
+if (!planForm.noi_dung.trim()) return notify("Vui lòng nhập nội dung kế hoạch.", "err");
+const next = planForm.id
+? plans.map((p) => p.id === planForm.id ? { ...planForm } : p)
+: [{ ...planForm, id: "PL-" + Date.now() }, ...plans];
+if (await saveSection("plans", next, "✅ Đã lưu kế hoạch chủ nhiệm!")) {
+setPlanForm({ id: "", ky_thoi_gian: "Tháng 9", chu_diem: "", noi_dung: "", ket_qua: "" });
+}
+}}
+className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold"
+>
+{saving ? "Đang lưu..." : planForm.id ? "💾 Cập nhật kế hoạch" : "➕ Thêm kế hoạch"}
+</button>
+{planForm.id && <button type="button" onClick={() => setPlanForm({ id: "", ky_thoi_gian: "Tháng 9", chu_diem: "", noi_dung: "", ket_qua: "" })} className="px-3 py-2 rounded-xl bg-slate-100 font-bold">Hủy</button>}
+</div>
+</div>
+<div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<h3 className="text-sm font-extrabold text-slate-900">Danh sách kế hoạch chủ nhiệm ({plans.length})</h3>
+{plans.length === 0 ? (
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có kế hoạch nào.</div>
+) : plans.map((p) => (
+<div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
+<div className="flex items-center justify-between gap-2">
+<div><span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-[10px]">{p.ky_thoi_gian}</span> <b className="text-slate-900 ml-1">{p.chu_diem}</b></div>
+<div className="flex gap-1">
+<button onClick={() => setPlanForm(p)} className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">✏️ Sửa</button>
+<button onClick={() => saveSection("plans", plans.filter((x) => x.id !== p.id), "🗑️ Đã xóa kế hoạch!")} className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">🗑️</button>
+</div>
+</div>
+<p className="text-slate-700 whitespace-pre-line">{p.noi_dung}</p>
+{p.ket_qua && <p className="text-emerald-800 text-[11px]"><b>Kết quả:</b> {p.ket_qua}</p>}
+</div>
+))}
+</div>
+</div>
+)}
+{secTab === "special" && (
+<div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
+<h3 className="text-sm font-extrabold text-slate-900">{specialForm.id ? "✏️ Cập nhật theo dõi HS" : "➕ Thêm HS cần quan tâm đặc biệt"}</h3>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Chọn học sinh*</label>
+<select value={specialForm.ma_hs} onChange={(e) => setSpecialForm({ ...specialForm, ma_hs: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold">
+<option value="">-- Chọn học sinh lớp {data.gvcn.lop} --</option>
+{students.map((s) => <option key={s.ma_hs} value={s.ma_hs}>{s.ho_ten} ({s.sbd || s.ma_hs})</option>)}
+</select>
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Nhóm đối tượng</label>
+<select value={specialForm.nhom} onChange={(e) => setSpecialForm({ ...specialForm, nhom: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold">
+<option value="Học sinh yếu cần phụ đạo">⚠️ Học sinh yếu cần phụ đạo</option>
+<option value="Học sinh cá biệt về nề nếp">🔔 Học sinh cần uốn nắn nề nếp</option>
+<option value="Hoàn cảnh khó khăn / Tâm lý">💛 Hoàn cảnh khó khăn / Cần chia sẻ tâm lý</option>
+<option value="Học sinh giỏi mũi nhọn">🏆 Học sinh giỏi mũi nhọn / Bồi dưỡng HSG</option>
+</select>
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Biểu hiện / Tình hình*</label>
+<textarea rows={2} value={specialForm.bieu_hien} onChange={(e) => setSpecialForm({ ...specialForm, bieu_hien: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Biện pháp giáo dục & Phối hợp</label>
+<textarea rows={2} value={specialForm.bien_phap} onChange={(e) => setSpecialForm({ ...specialForm, bien_phap: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Kết quả chuyển biến</label>
+<textarea rows={2} value={specialForm.chuyen_bien} onChange={(e) => setSpecialForm({ ...specialForm, chuyen_bien: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div className="flex gap-2">
+<button
+type="button"
+disabled={saving}
+onClick={async () => {
+const st = students.find((s) => s.ma_hs === specialForm.ma_hs);
+if (!st) return notify("Vui lòng chọn học sinh.", "err");
+const item = { ...specialForm, ho_ten: st.ho_ten, id: specialForm.id || ("SP-" + Date.now()) };
+const next = specialForm.id ? specials.map((x) => x.id === item.id ? item : x) : [item, ...specials];
+if (await saveSection("special_students", next, "✅ Đã lưu hồ sơ theo dõi học sinh!")) {
+setSpecialForm({ id: "", ma_hs: "", nhom: "Học sinh yếu cần phụ đạo", bieu_hien: "", bien_phap: "", chuyen_bien: "" });
+}
+}}
+className="flex-1 py-2.5 rounded-xl bg-purple-800 hover:bg-purple-900 text-white font-extrabold"
+>
+{saving ? "Đang lưu..." : specialForm.id ? "💾 Cập nhật" : "➕ Lưu theo dõi HS"}
+</button>
+{specialForm.id && <button type="button" onClick={() => setSpecialForm({ id: "", ma_hs: "", nhom: "Học sinh yếu cần phụ đạo", bieu_hien: "", bien_phap: "", chuyen_bien: "" })} className="px-3 py-2 rounded-xl bg-slate-100 font-bold">Hủy</button>}
+</div>
+</div>
+<div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<h3 className="text-sm font-extrabold text-slate-900">Danh sách theo dõi riêng ({specials.length} HS)</h3>
+{specials.length === 0 ? (
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có học sinh nào trong danh sách theo dõi đặc biệt.</div>
+) : specials.map((s) => (
+<div key={s.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
+<div className="flex items-center justify-between gap-2">
+<div><b className="text-slate-900">{s.ho_ten}</b> <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">{s.nhom}</span></div>
+<div className="flex gap-1">
+<button onClick={() => setSpecialForm(s)} className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">✏️ Sửa</button>
+<button onClick={() => saveSection("special_students", specials.filter((x) => x.id !== s.id), "🗑️ Đã xóa!")} className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">🗑️</button>
+</div>
+</div>
+{s.bieu_hien && <p className="text-slate-700"><b>Biểu hiện:</b> {s.bieu_hien}</p>}
+{s.bien_phap && <p className="text-sky-900"><b>Biện pháp:</b> {s.bien_phap}</p>}
+{s.chuyen_bien && <p className="text-emerald-800"><b>Chuyển biến:</b> {s.chuyen_bien}</p>}
+</div>
+))}
+</div>
+</div>
+)}
+{secTab === "meetings" && (
+<div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
+<h3 className="text-sm font-extrabold text-slate-900">{meetingForm.id ? "✏️ Sửa biên bản / nhật ký" : "➕ Ghi biên bản họp PH / Liên hệ gia đình"}</h3>
+<div className="grid grid-cols-2 gap-2">
+<div>
+<label className="block font-bold text-slate-500 mb-1">Ngày</label>
+<input type="date" value={meetingForm.ngay} onChange={(e) => setMeetingForm({ ...meetingForm, ngay: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 font-semibold" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Hình thức</label>
+<select value={meetingForm.loai} onChange={(e) => setMeetingForm({ ...meetingForm, loai: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold">
+<option value="HOP_PH">🏫 Biên bản họp PHHS</option>
+<option value="LIEN_HE_RIENG">📞 Trao đổi riêng với PH</option>
+</select>
+</div>
+</div>
+<div className="grid grid-cols-3 gap-2">
+<div className="col-span-2">
+<label className="block font-bold text-slate-500 mb-1">Tiêu đề*</label>
+<input value={meetingForm.tieu_de} onChange={(e) => setMeetingForm({ ...meetingForm, tieu_de: e.target.value })} placeholder="VD: Họp PHHS cuối HK I..." className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Tham dự</label>
+<input value={meetingForm.si_so_tham_du} onChange={(e) => setMeetingForm({ ...meetingForm, si_so_tham_du: e.target.value })} placeholder="44/46" className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Nội dung chính*</label>
+<textarea rows={3} value={meetingForm.noi_dung} onChange={(e) => setMeetingForm({ ...meetingForm, noi_dung: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div>
+<label className="block font-bold text-slate-500 mb-1">Ý kiến phụ huynh & Thống nhất phối hợp</label>
+<textarea rows={2} value={meetingForm.y_kien_ph} onChange={(e) => setMeetingForm({ ...meetingForm, y_kien_ph: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div className="flex gap-2">
+<button
+type="button"
+disabled={saving}
+onClick={async () => {
+if (!meetingForm.tieu_de.trim() || !meetingForm.noi_dung.trim()) return notify("Vui lòng nhập tiêu đề và nội dung.", "err");
+const item = { ...meetingForm, id: meetingForm.id || ("MT-" + Date.now()) };
+const next = meetingForm.id ? meetings.map((x) => x.id === item.id ? item : x) : [item, ...meetings];
+if (await saveSection("meetings", next, "✅ Đã lưu biên bản / nhật ký liên hệ!")) {
+setMeetingForm({ id: "", ngay: new Date().toISOString().slice(0, 10), loai: "HOP_PH", tieu_de: "", si_so_tham_du: "", noi_dung: "", y_kien_ph: "" });
+}
+}}
+className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold"
+>
+{saving ? "Đang lưu..." : meetingForm.id ? "💾 Cập nhật" : "➕ Lưu biên bản"}
+</button>
+{meetingForm.id && <button type="button" onClick={() => setMeetingForm({ id: "", ngay: new Date().toISOString().slice(0, 10), loai: "HOP_PH", tieu_de: "", si_so_tham_du: "", noi_dung: "", y_kien_ph: "" })} className="px-3 py-2 rounded-xl bg-slate-100 font-bold">Hủy</button>}
+</div>
+</div>
+<div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<h3 className="text-sm font-extrabold text-slate-900">Biên bản họp PHHS & Nhật ký liên hệ ({meetings.length})</h3>
+{meetings.length === 0 ? (
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có biên bản họp hoặc nhật ký liên hệ nào.</div>
+) : meetings.map((m) => (
+<div key={m.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
+<div className="flex items-center justify-between gap-2">
+<div>
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${m.loai === "HOP_PH" ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}>
+{m.loai === "HOP_PH" ? "🏫 Họp PHHS" : "📞 Liên hệ riêng"}
+</span>
+<b className="text-slate-900 ml-1.5">{m.tieu_de}</b>
+<span className="text-[10px] text-slate-400 ml-1.5">({m.ngay}{m.si_so_tham_du ? ` • Tham dự: ${m.si_so_tham_du}` : ""})</span>
+</div>
+<div className="flex gap-1">
+<button onClick={() => setMeetingForm(m)} className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold text-[10px]">✏️ Sửa</button>
+<button onClick={() => saveSection("meetings", meetings.filter((x) => x.id !== m.id), "🗑️ Đã xóa!")} className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">🗑️</button>
+</div>
+</div>
+<p className="text-slate-700 whitespace-pre-line">{m.noi_dung}</p>
+{m.y_kien_ph && <p className="text-teal-900 text-[11px]"><b>Ý kiến PH / Phối hợp:</b> {m.y_kien_ph}</p>}
+</div>
+))}
+</div>
+</div>
+)}
+{secTab === "summary" && (
+<div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+<div className="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 className="text-sm font-extrabold text-slate-900">📊 Tổng hợp tự động hồ sơ cuối kỳ — Lớp {data.gvcn.lop}</h3>
+<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động và sổ chủ nhiệm. Bấm nút phía trên để xuất trọn bộ ra Word (.doc) hoặc In/PDF A4 nộp kiểm tra hồ sơ.</p>
+</div>
+</div>
+<div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+<div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
+<div className="text-2xl font-extrabold text-indigo-800">{students.length}</div>
+<div className="text-[11px] text-indigo-700 font-semibold">Sĩ số (Nam {maleCount} / Nữ {femaleCount})</div>
+</div>
+<div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-100">
+<div className="text-2xl font-extrabold text-sky-800">{totalCP} / {totalKP}</div>
+<div className="text-[11px] text-sky-700 font-semibold">Nghỉ có phép / không phép</div>
+</div>
+<div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+<div className="text-2xl font-extrabold text-emerald-700">+{totalActCong} / -{totalActTru}</div>
+<div className="text-[11px] text-emerald-700 font-semibold">Lượt thi đua cộng / trừ</div>
+</div>
+<div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-100">
+<div className="text-2xl font-extrabold text-purple-800">{plans.length} / {meetings.length}</div>
+<div className="text-[11px] text-purple-700 font-semibold">Kế hoạch / Biên bản họp PH</div>
+</div>
+</div>
+<div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+<span>✅ Hồ sơ Sổ Chủ Nhiệm đã sẵn sàng in/xuất nộp Ban Giám Hiệu (đầy đủ 6 phần + khung ký duyệt).</span>
+<div className="flex gap-2">
+<button onClick={exportWordDoc} className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">📄 Tải file Word (.doc)</button>
+<button onClick={printPdfBook} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">🖨️ In / Lưu PDF</button>
+</div>
 </div>
 </div>
 )}
