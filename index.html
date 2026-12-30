@@ -4497,10 +4497,54 @@ return (
 </div>
 </div>
 )}
-{secTab === "plans" && (
+{secTab === "plans" && (() => {
+const PLAN_SUGGESTIONS = [
+{ m: "Tháng 9", chu_diem: "Truyền thống nhà trường & An toàn giao thông", noi_dung: "- Ổn định tổ chức lớp, bầu Ban cán sự lớp, xếp sơ đồ chỗ ngồi và phân công lịch trực nhật.\n- Phổ biến nội quy nhà trường, ký cam kết ATGT và phòng chống bạo lực học đường.\n- Tổ chức họp PHHS đầu năm, thống nhất kế hoạch phối hợp giáo dục." },
+{ m: "Tháng 10", chu_diem: "Chăm ngoan học giỏi & Chào mừng 20/10", noi_dung: "- Phát động phong trào \"Đôi bạn cùng tiến\", duy trì nề nếp chuyên cần – đồng phục.\n- Tổ chức sinh hoạt chủ điểm chào mừng Ngày Phụ nữ Việt Nam 20/10.\n- Đôn đốc học sinh ôn tập, chuẩn bị tốt cho kỳ kiểm tra Giữa học kỳ I." },
+{ m: "Tháng 11", chu_diem: "Tôn sư trọng đạo (Chào mừng 20/11)", noi_dung: "- Phát động đợt thi đua \"Tuần học tốt – Giờ học tốt\" chào mừng Ngày Nhà giáo Việt Nam 20/11.\n- Tham gia các hoạt động văn nghệ, báo tường, TDTT cấp trường.\n- Rà soát kết quả Giữa HK I, phối hợp phụ huynh kèm cặp học sinh có môn dưới trung bình." },
+{ m: "Tháng 12", chu_diem: "Uống nước nhớ nguồn (22/12) & Ôn thi Cuối HK I", noi_dung: "- Giáo dục truyền thống Ngày thành lập QĐND Việt Nam 22/12.\n- Tăng cường hệ thống kiến thức, ôn tập nghiêm túc chuẩn bị kiểm tra Cuối học kỳ I.\n- Nhắc nhở giữ gìn sức khỏe mùa đông, đảm bảo chuyên cần 100% trong tuần thi." },
+{ m: "Tháng 1", chu_diem: "Sơ kết Học kỳ I & Mừng Đảng – Mừng Xuân", noi_dung: "- Tổng hợp kết quả học tập và đánh giá rèn luyện HK I theo Thông tư 22.\n- Tổ chức họp PHHS cuối HK I, phát phiếu liên lạc và tuyên dương HS tiến bộ.\n- Giáo dục an toàn dịp Tết Nguyên đán (ATGT, phòng tránh pháo nổ, chất kích thích)." },
+{ m: "Tháng 2", chu_diem: "Mừng Đảng – Mừng Xuân & Khởi động Học kỳ II", noi_dung: "- Ổn định nề nếp học tập ngay sau kỳ nghỉ Tết, kiểm tra chặt sĩ số đầu xuân.\n- Hưởng ứng phong trào \"Tết trồng cây\", xây dựng lớp học xanh – sạch – đẹp.\n- Triển khai kế hoạch phụ đạo học sinh yếu và bồi dưỡng học sinh giỏi HK II." },
+{ m: "Tháng 3", chu_diem: "Tiến bước lên Đoàn (8/3 & 26/3)", noi_dung: "- Sinh hoạt chủ điểm chào mừng 8/3 và Ngày thành lập Đoàn TNCS Hồ Chí Minh 26/3.\n- Tích cực tham gia hội khỏe, hoạt động trải nghiệm và phong trào Đoàn – Đội.\n- Đôn đốc ôn tập và kiểm tra Giữa học kỳ II nghiêm túc, chất lượng." },
+{ m: "Tháng 4", chu_diem: "Hòa bình hữu nghị (30/4 & 1/5) & Tăng tốc ôn thi", noi_dung: "- Giáo dục truyền thống lịch sử Giải phóng miền Nam 30/4 và Quốc tế Lao động 1/5.\n- Tổng rà soát điểm số các môn, tăng cường ôn tập chuẩn bị kiểm tra Cuối học kỳ II.\n- Quan tâm sát nhóm HS có nguy cơ chưa đạt để hỗ trợ kịp thời trước khi chốt điểm." },
+{ m: "Tháng 5", chu_diem: "Bác Hồ kính yêu (19/5) & Tổng kết năm học", noi_dung: "- Hoàn thành kiểm tra Cuối HK II; tổng kết điểm, xếp loại rèn luyện và xét danh hiệu TT22.\n- Tổ chức họp PHHS cuối năm, tổng kết thi đua và khen thưởng học sinh.\n- Hoàn thiện Sổ Chủ Nhiệm nộp BGH và bàn giao học sinh về sinh hoạt hè tại địa phương." }
+];
+const applySuggestion = (s) => {
+setPlanForm((prev) => ({
+...prev,
+ky_thoi_gian: s.m,
+chu_diem: s.chu_diem,
+noi_dung: s.noi_dung
+}));
+notify(`✨ Đã điền gợi ý kế hoạch ${s.m}! Thầy/cô có thể sửa hoặc gõ bổ sung thêm rồi bấm Lưu.`);
+};
+const loadAllYearPlans = async () => {
+const existMonths = new Set(plans.map((p) => String(p.ky_thoi_gian || "").trim().toLowerCase()));
+const toAdd = PLAN_SUGGESTIONS
+.filter((s) => !existMonths.has(s.m.toLowerCase()))
+.map((s, idx) => ({ id: "PL-" + Date.now() + "-" + idx, ky_thoi_gian: s.m, chu_diem: s.chu_diem, noi_dung: s.noi_dung, ket_qua: "" }));
+if (!toAdd.length) return notify("Đã có đủ kế hoạch từ Tháng 9 đến Tháng 5 rồi!", "err");
+await saveSection("plans", [...plans, ...toAdd], `⚡ Đã nạp sẵn ${toAdd.length} tháng kế hoạch mẫu! Bấm ✏️ Sửa ở từng tháng để bổ sung chi tiết.`);
+};
+return (
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
 <h3 className="text-sm font-extrabold text-slate-900">{planForm.id ? "✏️ Sửa kế hoạch" : "➕ Thêm kế hoạch Tháng / Tuần"}</h3>
+<div className="space-y-1">
+<div className="text-[10px] font-bold text-slate-500 uppercase">✨ Chọn nhanh gợi ý theo tháng (bấm để điền sẵn, sau đó gõ bổ sung):</div>
+<div className="flex flex-wrap gap-1">
+{PLAN_SUGGESTIONS.map((s) => (
+<button
+key={s.m}
+type="button"
+onClick={() => applySuggestion(s)}
+className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${planForm.ky_thoi_gian === s.m ? "bg-indigo-700 text-white border-indigo-700" : "bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100"}`}
+>
+{s.m}
+</button>
+))}
+</div>
+</div>
 <div className="grid grid-cols-2 gap-2">
 <div>
 <label className="block font-bold text-slate-500 mb-1">Thời gian</label>
@@ -4512,8 +4556,8 @@ return (
 </div>
 </div>
 <div>
-<label className="block font-bold text-slate-500 mb-1">Nội dung kế hoạch & hoạt động*</label>
-<textarea rows={4} value={planForm.noi_dung} onChange={(e) => setPlanForm({ ...planForm, noi_dung: e.target.value })} placeholder="Nội dung công tác chủ nhiệm, sinh hoạt lớp, phong trào..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+<label className="block font-bold text-slate-500 mb-1">Nội dung kế hoạch & hoạt động* (có thể sửa / nhập bổ sung)</label>
+<textarea rows={5} value={planForm.noi_dung} onChange={(e) => setPlanForm({ ...planForm, noi_dung: e.target.value })} placeholder="Bấm chọn tháng gợi ý ở trên hoặc tự gõ nội dung kế hoạch..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 </div>
 <div>
 <label className="block font-bold text-slate-500 mb-1">Kết quả đánh giá / Rút kinh nghiệm</label>
@@ -4540,9 +4584,14 @@ className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white f
 </div>
 </div>
 <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-sm font-extrabold text-slate-900">Danh sách kế hoạch chủ nhiệm ({plans.length})</h3>
+<button type="button" disabled={saving} onClick={loadAllYearPlans} className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 text-xs font-extrabold">
+⚡ Nạp sẵn mẫu cả năm (T9 → T5)
+</button>
+</div>
 {plans.length === 0 ? (
-<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có kế hoạch nào.</div>
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có kế hoạch nào. Chọn tháng gợi ý bên trái hoặc bấm <b>"⚡ Nạp sẵn mẫu cả năm (T9 → T5)"</b> để tạo nhanh!</div>
 ) : plans.map((p) => (
 <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
 <div className="flex items-center justify-between gap-2">
@@ -4558,7 +4607,8 @@ className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white f
 ))}
 </div>
 </div>
-)}
+);
+})()}
 {secTab === "special" && (
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
