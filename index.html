@@ -531,8 +531,13 @@ className={`px-3 py-1.5 text-xs rounded-lg inline-flex items-center gap-1.5 tran
 </div>
 </header>
 <main className="max-w-5xl mx-auto px-2.5 sm:px-4 pt-4 sm:pt-6 space-y-4 sm:space-y-5">
-{(txOpenSems.length > 0 || data.class_settings?.show_timetable !== false) && (
-<div className={`grid gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print ${txOpenSems.length > 0 && data.class_settings?.show_timetable !== false ? "grid-cols-3" : "grid-cols-2"}`}>
+{(() => {
+const hasConductTab = !!(data.class_settings?.show_attendance || data.class_settings?.show_conduct || data.class_settings?.show_activity_emulation);
+const hasTkbTab = data.class_settings?.show_timetable !== false;
+const tabCount = 1 + (txOpenSems.length > 0 ? 1 : 0) + (hasConductTab ? 1 : 0) + (hasTkbTab ? 1 : 0);
+if (tabCount <= 1) return null;
+return (
+<div className={`grid gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm no-print ${tabCount === 4 ? "grid-cols-2 sm:grid-cols-4" : tabCount === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
 <button
 onClick={() => setPortalView("exams")}
 className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "exams" ? "bg-sky-700 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
@@ -547,7 +552,15 @@ className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center
 📚 Điểm Tổng Kết ({txOpenSems.map((s) => (s === "HK1" ? "HK I" : s === "HK2" ? "HK II" : "Cả Năm")).join(", ")})
 </button>
 )}
-{data.class_settings?.show_timetable !== false && (
+{hasConductTab && (
+<button
+onClick={() => setPortalView("conduct")}
+className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "conduct" ? "bg-amber-600 text-white shadow-sm" : "bg-amber-50 text-amber-900 hover:bg-amber-100"}`}
+>
+🌟 Rèn Luyện & Chuyên Cần
+</button>
+)}
+{hasTkbTab && (
 <button
 onClick={() => setPortalView("tkb")}
 className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center ${portalView === "tkb" ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50 text-cyan-900 hover:bg-cyan-100"}`}
@@ -556,7 +569,8 @@ className={`px-3 py-2.5 rounded-xl text-xs font-extrabold transition text-center
 </button>
 )}
 </div>
-)}
+);
+})()}
 {portalView === "tkb" && data.class_settings?.show_timetable !== false ? (
 <StudentTimetableView
 timetable={data.timetable}
@@ -565,42 +579,10 @@ lop={data.user.lop}
 schoolName={data.config.school_name}
 schoolYear={data.config.school_year}
 />
-) : (
-<>
-{(data.class_notices || []).length > 0 && (
-<div className="bg-white rounded-2xl border border-teal-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
-<div className="flex items-center justify-between gap-2">
-<h3 className="text-xs sm:text-sm font-extrabold text-teal-900">📢 Thông báo riêng của lớp {data.user.lop}</h3>
-<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">{data.class_notices.length} thông báo</span>
-</div>
-<div className="space-y-2">
-{data.class_notices.map((n) => (
-<div key={n.id} className={`p-3 rounded-xl border ${n.muc_do === "KHAN" ? "bg-rose-50 border-rose-200" : n.muc_do === "QUAN_TRONG" ? "bg-amber-50 border-amber-200" : "bg-teal-50/50 border-teal-100"}`}>
-<div className="flex flex-wrap items-center gap-1.5 mb-1">
-<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${n.muc_do === "KHAN" ? "bg-rose-600 text-white" : n.muc_do === "QUAN_TRONG" ? "bg-amber-500 text-white" : "bg-teal-700 text-white"}`}>
-{n.muc_do === "KHAN" ? "🚨 KHẨN" : n.muc_do === "QUAN_TRONG" ? "⭐ QUAN TRỌNG" : "📌 THÔNG BÁO"}
-</span>
-<span className="font-extrabold text-xs text-slate-900">{n.tieu_de}</span>
-{n.ngay_tao && <span className="text-[10px] text-slate-400 ml-auto">{n.ngay_tao}</span>}
-</div>
-<p className="text-xs text-slate-700 whitespace-pre-line">{n.noi_dung}</p>
-</div>
-))}
-</div>
-</div>
-)}
-{data.class_settings?.show_parent_notes && (
-<div className="bg-purple-50 rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm no-print">
-<div className="text-xs font-extrabold text-purple-900 mb-1">💬 Nhận xét từ Giáo viên chủ nhiệm lớp {data.user.lop}</div>
-{data.my_class_note ? (
-<p className="text-xs text-purple-950 whitespace-pre-line leading-relaxed">{data.my_class_note}</p>
-) : (
-<p className="text-xs text-purple-700/70 italic">GVCN chưa nhập nhận xét riêng cho học sinh trong kỳ này.</p>
-)}
-</div>
-)}
+) : portalView === "conduct" && (data.class_settings?.show_attendance || data.class_settings?.show_conduct || data.class_settings?.show_activity_emulation) ? (
+<div className="space-y-4">
 {(data.class_settings?.show_attendance || data.class_settings?.show_conduct) && (
-<div className="bg-white rounded-2xl border border-sky-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
+<div className="bg-white rounded-2xl border border-sky-200 p-3.5 sm:p-4 shadow-sm space-y-2.5">
 <h3 className="text-xs sm:text-sm font-extrabold text-sky-950">
 📅 Theo dõi {data.class_settings?.show_attendance && data.class_settings?.show_conduct ? "Chuyên cần & Khen thưởng – Kỷ luật" : data.class_settings?.show_attendance ? "Chuyên cần" : "Khen thưởng – Kỷ luật"} (Lớp {data.user.lop})
 </h3>
@@ -668,7 +650,7 @@ byMonth[m].count++;
 });
 const months = Object.keys(byMonth);
 return (
-<div className="bg-white rounded-2xl border border-amber-200 p-3.5 sm:p-4 shadow-sm space-y-3 no-print">
+<div className="bg-white rounded-2xl border border-amber-200 p-3.5 sm:p-4 shadow-sm space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-xs sm:text-sm font-extrabold text-amber-950">🌟 Thi đua hoạt động (Ngày / Tuần / Tổng kết Tháng — Lớp {data.user.lop})</h3>
 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">{logs.length} lượt ghi nhận</span>
@@ -709,7 +691,7 @@ return (
 <tbody className="divide-y divide-slate-100">
 {logs.slice(0, 20).map((a) => (
 <tr key={a.id} className="hover:bg-slate-50">
-<td className="p-2 whitespace-nowrap text-slate-600">{a.ngay}</td>
+<td className="p-2 whitespace-nowrap text-slate-600">{formatViDateLabel(a.ngay, false)}</td>
 <td className="p-2 whitespace-nowrap font-semibold text-slate-700">{a.tuan} • {a.thang}</td>
 <td className="p-2 text-slate-800">{a.noi_dung}</td>
 <td className={`p-2 text-right font-extrabold whitespace-nowrap ${a.diem >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
@@ -727,6 +709,41 @@ return (
 </div>
 );
 })()}
+</div>
+) : (
+<>
+{(data.class_notices || []).length > 0 && (
+<div className="bg-white rounded-2xl border border-teal-200 p-3.5 sm:p-4 shadow-sm space-y-2.5 no-print">
+<div className="flex items-center justify-between gap-2">
+<h3 className="text-xs sm:text-sm font-extrabold text-teal-900">📢 Thông báo riêng của lớp {data.user.lop}</h3>
+<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">{data.class_notices.length} thông báo</span>
+</div>
+<div className="space-y-2">
+{data.class_notices.map((n) => (
+<div key={n.id} className={`p-3 rounded-xl border ${n.muc_do === "KHAN" ? "bg-rose-50 border-rose-200" : n.muc_do === "QUAN_TRONG" ? "bg-amber-50 border-amber-200" : "bg-teal-50/50 border-teal-100"}`}>
+<div className="flex flex-wrap items-center gap-1.5 mb-1">
+<span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${n.muc_do === "KHAN" ? "bg-rose-600 text-white" : n.muc_do === "QUAN_TRONG" ? "bg-amber-500 text-white" : "bg-teal-700 text-white"}`}>
+{n.muc_do === "KHAN" ? "🚨 KHẨN" : n.muc_do === "QUAN_TRONG" ? "⭐ QUAN TRỌNG" : "📌 THÔNG BÁO"}
+</span>
+<span className="font-extrabold text-xs text-slate-900">{n.tieu_de}</span>
+{n.ngay_tao && <span className="text-[10px] text-slate-400 ml-auto">{n.ngay_tao}</span>}
+</div>
+<p className="text-xs text-slate-700 whitespace-pre-line">{n.noi_dung}</p>
+</div>
+))}
+</div>
+</div>
+)}
+{data.class_settings?.show_parent_notes && (
+<div className="bg-purple-50 rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm no-print">
+<div className="text-xs font-extrabold text-purple-900 mb-1">💬 Nhận xét từ Giáo viên chủ nhiệm lớp {data.user.lop}</div>
+{data.my_class_note ? (
+<p className="text-xs text-purple-950 whitespace-pre-line leading-relaxed">{data.my_class_note}</p>
+) : (
+<p className="text-xs text-purple-700/70 italic">GVCN chưa nhập nhận xét riêng cho học sinh trong kỳ này.</p>
+)}
+</div>
+)}
 {portalView === "tx" && txOpenSems.length > 0 ? (
 <div className="print-card bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-8 shadow-sm space-y-5">
 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -2572,6 +2589,43 @@ setDirtyRecords(true);
 setAttMode("period");
 notify(`🔄 Đã cộng dồn từ ${daysMatched} ngày điểm danh vào bảng "${period}"! Hãy bấm "💾 Lưu bảng ${period}" để cập nhật cho PH.`);
 };
+const pullRewardsFromEmulation = () => {
+const logs = data.activity_logs || [];
+const matchPeriod = (thangStr) => {
+if (period === "Cả năm") return true;
+if (period === "Học kỳ I") return ["Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"].includes(thangStr);
+if (period === "Học kỳ II") return ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5"].includes(thangStr);
+return thangStr === period;
+};
+const bySt = {};
+logs.filter((a) => matchPeriod(a.thang)).forEach((a) => {
+const k = String(a.ma_hs || "").toUpperCase();
+if (!bySt[k]) bySt[k] = { net: 0, tru: 0 };
+const d = Number(a.diem) || 0;
+bySt[k].net += d;
+if (d < 0) bySt[k].tru++;
+});
+let filled = 0;
+setRecordDrafts((prev) => {
+const next = { ...prev };
+students.forEach((st) => {
+const k = String(st.ma_hs || "").toUpperCase();
+const s = bySt[k];
+if (s && s.net >= 5 && s.tru === 0) {
+const cur = next[k] || { nghi_co_phep: 0, nghi_khong_phep: 0, di_muon: 0, khen_thuong: "", ky_luat: "", ghi_chu: "" };
+if (!String(cur.khen_thuong || "").trim()) {
+next[k] = { ...cur, khen_thuong: `Tuyên dương thi đua hoạt động (+${s.net}đ)` };
+filled++;
+}
+}
+});
+return next;
+});
+if (!filled) return notify(`Không có học sinh mới nào đạt chuẩn đề xuất khen thưởng (>= +5đ, 0 vi phạm) trong "${period}".`, "err");
+setDirtyRecords(true);
+setAttMode("period");
+notify(`🏆 Đã tự điền đề xuất khen thưởng từ Thi đua hoạt động cho ${filled} học sinh! Bấm "💾 Lưu bảng ${period}" để lưu.`);
+};
 const toggleItems = [
 { key: "show_class_notice", icon: "📢", label: "Thông báo lớp", desc: "Hiện thông báo riêng của lớp trên trang PH/HS" },
 { key: "show_parent_notes", icon: "💬", label: "Nhận xét gửi PH", desc: "Hiện mục 'Nhận xét gửi PH' (Ghi chú nội bộ luôn ẩn)" },
@@ -2639,13 +2693,13 @@ className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subT
 onClick={() => setSubTab("attendance")}
 className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "attendance" ? "bg-sky-700 text-white border-sky-700 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
 >
-📅 3. Chuyên cần & Khen thưởng – Kỷ luật
+📅 3. Chuyên cần & Khen/KL chính thức
 </button>
 <button
 onClick={() => setSubTab("activity")}
 className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition ${subTab === "activity" ? "bg-amber-600 text-white border-amber-600 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}
 >
-🌟 4. Thi đua hoạt động (Ngày/Tuần/Tháng) ({(data.activity_logs || []).length})
+🌟 4. Thi đua hoạt động (+/- điểm) ({(data.activity_logs || []).length})
 </button>
 <button
 onClick={() => setSubTab("timetable")}
@@ -2864,6 +2918,9 @@ className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${followF
 </select>
 <button type="button" onClick={syncDailyToPeriod} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100" title="Tự cộng dồn các ngày đã điểm danh vào bảng tổng hợp kỳ đang chọn">
 🔄 Cộng dồn ngày → {period}
+</button>
+<button type="button" onClick={pullRewardsFromEmulation} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100" title="Tự điền tên HS được đề xuất khen thưởng từ Thi đua hoạt động vào cột Khen thưởng">
+🏆 Lấy khen từ Thi đua
 </button>
 {attMode === "period" && (
 <button
@@ -3975,13 +4032,46 @@ th { background: #f1f5f9; font-weight: bold; text-align: center; }
 <thead><tr><th style="width:12%">Ngày</th><th style="width:15%">Hình thức</th><th style="width:20%">Tiêu đề / Sĩ số</th><th style="width:28%">Nội dung chính</th><th>Ý kiến PH & Phối hợp</th></tr></thead>
 <tbody>${meetings.length ? meetings.map((m) => `<tr><td>${escHtml(m.ngay)}</td><td>${m.loai === "HOP_PH" ? "Họp PHHS" : "Liên hệ riêng"}</td><td><b>${escHtml(m.tieu_de)}</b>${m.si_so_tham_du ? "<br/>Tham dự: " + escHtml(m.si_so_tham_du) : ""}</td><td>${escHtml(m.noi_dung)}</td><td>${escHtml(m.y_kien_ph)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center">Chưa có biên bản</td></tr>`}</tbody>
 </table>
-<h2>VI. TỔNG HỢP TÌNH HÌNH LỚP (TỰ ĐỘNG TỪ HỆ THỐNG)</h2>
+<h2>VI. TỔNG HỢP TÌNH HÌNH LỚP & XẾP LOẠI RÈN LUYỆN (THÔNG TƯ 22)</h2>
 <div class="meta-box">
 <p>• <b>Sĩ số lớp:</b> ${students.length} học sinh (Nam: ${maleCount}, Nữ: ${femaleCount}).</p>
 <p>• <b>Chuyên cần (tổng hợp các kỳ đã nhập):</b> Nghỉ có phép: <b>${totalCP}</b> buổi | Nghỉ không phép: <b>${totalKP}</b> buổi | Đi muộn: <b>${totalDM}</b> lượt.</p>
 <p>• <b>Thi đua hoạt động (Ngày/Tuần/Tháng):</b> <b>${totalActCong}</b> lượt cộng điểm khen thưởng | <b>${totalActTru}</b> lượt nhắc nhở nề nếp.</p>
 <p>• <b>Các kỳ thi đang có dữ liệu:</b> ${(openExams || []).map((e) => e.ten_ky_thi).join(", ") || "Chưa có"}.</p>
 </div>
+${(() => {
+const cd = b.conduct_tt22 || {};
+const semRows = [
+{ key: "HK1", label: "Học kỳ I" },
+{ key: "HK2", label: "Học kỳ II" },
+{ key: "CN", label: "Cả năm" }
+].map((s) => {
+const m = cd[s.key] || {};
+const vals = Object.values(m);
+const c = (code) => vals.filter((v) => v === code).length;
+const pct = (n) => students.length ? `${n} (${((n / students.length) * 100).toFixed(1)}%)` : "0";
+return `<tr><td><b>${s.label}</b></td><td style="text-align:center">${pct(c("TOT"))}</td><td style="text-align:center">${pct(c("KHA"))}</td><td style="text-align:center">${pct(c("DAT"))}</td><td style="text-align:center">${pct(c("CHUA_DAT"))}</td></tr>`;
+}).join("");
+return `<table><thead><tr><th>Kỳ đánh giá Rèn luyện</th><th>Tốt</th><th>Khá</th><th>Đạt</th><th>Chưa đạt</th></tr></thead><tbody>${semRows}</tbody></table>`;
+})()}
+${(() => {
+const seatObj = b.seating || {};
+const seats = seatObj.seats || {};
+if (!Object.keys(seats).length) return "";
+const ng = Math.max(2, Math.min(5, Number(seatObj.num_groups) || 4));
+const nr = Math.max(4, Math.min(8, Number(seatObj.rows_per_group) || 6));
+const nameMap = {};
+students.forEach((s) => { nameMap[s.ma_hs] = s.ho_ten; });
+const cols = Array.from({ length: ng }, (_, g) => {
+const rws = Array.from({ length: nr }, (_, r) => {
+const a = nameMap[seats[`${g}-${r}-0`]] || "—";
+const c = nameMap[seats[`${g}-${r}-1`]] || "—";
+return `<tr><td style="text-align:center;width:24px">B${r + 1}</td><td style="text-align:center">${escHtml(a)}</td><td style="text-align:center">${escHtml(c)}</td></tr>`;
+}).join("");
+return `<td style="vertical-align:top;border:none;padding:2pt"><table style="margin:0;font-size:9pt"><thead><tr><th colspan="3">TỔ ${g + 1}</th></tr></thead><tbody>${rws}</tbody></table></td>`;
+}).join("");
+return `<h2 class="page-break">VII. SƠ ĐỒ CHỖ NGỒI LỚP ${escHtml(data.gvcn.lop)}</h2><p style="text-align:center;border:1px solid #333;padding:4pt;width:45%;margin:4pt auto 8pt"><b>BẢNG ĐEN — BÀN GIÁO VIÊN</b></p><table style="border:none"><tr>${cols}</tr></table>`;
+})()}
 <table class="sig-table">
 <tr>
 <td style="width:50%"><b>XÁC NHẬN CỦA BAN GIÁM HIỆU</b><br/><i>(Ký, đóng dấu)</i><br/><br/><br/><br/></td>
@@ -4425,7 +4515,48 @@ className="flex-1 py-2.5 rounded-xl bg-purple-800 hover:bg-purple-900 text-white
 </div>
 </div>
 <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-sm font-extrabold text-slate-900">Danh sách theo dõi riêng ({specials.length} HS)</h3>
+<button
+type="button"
+disabled={saving}
+onClick={async () => {
+const existIds = new Set(specials.map((x) => String(x.ma_hs || "").toUpperCase()));
+const notesMap = {};
+(data.class_notes || []).forEach((n) => { notesMap[String(n.ma_hs || "").toUpperCase()] = n; });
+const latestEx = openExams && openExams.length > 0 ? openExams[openExams.length - 1] : null;
+const toAdd = [];
+students.forEach((st) => {
+const mhs = String(st.ma_hs || "").toUpperCase();
+if (existIds.has(mhs)) return;
+const note = notesMap[mhs];
+const weakSubs = [];
+if (latestEx) {
+(data.scores || []).filter((s) => s.ma_hs === st.ma_hs && s.ma_ky_thi === latestEx.ma_ky_thi).forEach((s) => {
+const v = parseFloat(String(s.diem || "").replace(",", "."));
+if (!isNaN(v) && v < 5.0) weakSubs.push(`${s.mon_hoc} (${v})`);
+});
+}
+if (weakSubs.length > 0 || (note && note.ghi_chu_noi_bo)) {
+toAdd.push({
+id: "SP-" + Date.now() + "-" + toAdd.length,
+ma_hs: st.ma_hs,
+ho_ten: st.ho_ten,
+nhom: weakSubs.length > 0 ? "Học sinh yếu cần phụ đạo" : "Học sinh cần uốn nắn nề nếp",
+bieu_hien: weakSubs.length > 0 ? `Có môn dưới 5.0: ${weakSubs.join(", ")}` : (note?.ghi_chu_noi_bo || ""),
+bien_phap: note?.ghi_chu_noi_bo && weakSubs.length > 0 ? note.ghi_chu_noi_bo : "Phối hợp phụ huynh đôn đốc ôn tập & theo dõi sát.",
+chuyen_bien: ""
+});
+}
+});
+if (!toAdd.length) return notify("Không có học sinh yếu/đã ghi chú mới nào cần kéo từ Sổ theo dõi.", "err");
+await saveSection("special_students", [...toAdd, ...specials], `📥 Đã kéo nhanh ${toAdd.length} HS từ Sổ theo dõi vào Sổ Chủ Nhiệm!`);
+}}
+className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 hover:bg-purple-200 text-xs font-extrabold"
+>
+📥 Kéo từ Sổ theo dõi
+</button>
+</div>
 {specials.length === 0 ? (
 <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có học sinh nào trong danh sách theo dõi đặc biệt.</div>
 ) : specials.map((s) => (
@@ -4531,11 +4662,7 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 <div className="flex flex-wrap items-center justify-between gap-2">
 <div>
 <h3 className="text-sm font-extrabold text-slate-900">📊 Tổng hợp tự động hồ sơ cuối kỳ — Lớp {data.gvcn.lop}</h3>
-<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động và sổ chủ nhiệm. Bấm nút để xuất trọn bộ ra Word (.doc) hoặc In/PDF A4 nộp kiểm tra hồ sơ.</p>
-</div>
-<div className="flex gap-2">
-<button onClick={exportWordDoc} className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">📄 Tải file Word (.doc)</button>
-<button onClick={printPdfBook} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">🖨️ In / Lưu PDF</button>
+<p className="text-[11px] text-slate-500">Tổng hợp trực tiếp từ dữ liệu học sinh, chuyên cần, thi đua hoạt động, xếp loại TT22 và sơ đồ chỗ ngồi. Bấm nút <b>📄 Xuất Word</b> hoặc <b>🖨️ In / Xuất PDF</b> ở thanh tiêu đề phía trên để xuất trọn bộ hồ sơ.</p>
 </div>
 </div>
 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
