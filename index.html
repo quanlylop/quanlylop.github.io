@@ -2459,7 +2459,7 @@ const latestScores = latestExam ? (data.scores || []).filter((s) => s.ma_hs === 
 const rk = latestExam ? (data.rankings?.[latestExam.ma_ky_thi] || {})[st.ma_hs] : null;
 return { cp, kp, dm, ktList, klList, actNet, actCount: myActs.length, latestScores, rk };
 };
-const generateAutoComment = (st) => {
+const buildAutoCommentText = (st) => {
 const info = getStudentFullSummary(st);
 const parts = [];
 if (st.latestAvg !== null) {
@@ -2476,8 +2476,33 @@ if (info.kp > 0 || info.dm >= 2) parts.push(`Về chuyên cần: nghỉ không p
 else if (info.cp === 0 && info.kp === 0) parts.push(`Chuyên cần rất tốt, đi học đầy đủ và đúng giờ.`);
 if (info.actNet >= 5) parts.push(`Tích cực tham gia các hoạt động thi đua của lớp (+${info.actNet} điểm rèn luyện).`);
 else if (info.actNet < 0) parts.push(`Cần chú ý rèn luyện nề nếp, nội quy lớp học hơn (${info.actNet} điểm thi đua).`);
-setNoteDraft((prev) => ({ ...prev, nhan_xet_ph: parts.join(" ") }));
+return parts.join(" ");
+};
+const generateAutoComment = (st) => {
+setNoteDraft((prev) => ({ ...prev, nhan_xet_ph: buildAutoCommentText(st) }));
 notify("✨ Đã gợi ý lời nhận xét tự động! Thầy/cô có thể chỉnh sửa lại trước khi lưu.");
+};
+const autoGenerateAllComments = async () => {
+const targets = analyzedStudents.filter((st) => !String(st.noteObj?.nhan_xet_ph || "").trim());
+if (!targets.length) return notify("Tất cả học sinh trong lớp đã có Nhận xét gửi PH rồi!", "err");
+if (!window.confirm(`Tự động sinh & lưu Nhận xét gửi PH cho ${targets.length} học sinh chưa có nhận xét (giữ nguyên các em thầy/cô đã viết riêng)?`)) return;
+setSavingNote(true);
+const notesPayload = targets.map((st) => ({
+ma_hs: st.ma_hs,
+ghi_chu_noi_bo: st.noteObj?.ghi_chu_noi_bo || "",
+nhan_xet_ph: buildAutoCommentText(st)
+}));
+const res = await api("/api/gvcn/class-notes/save", {
+method: "POST",
+body: JSON.stringify({ notes: notesPayload })
+}, token);
+setSavingNote(false);
+if (res.ok) {
+setData((prev) => ({ ...prev, class_notes: res.data.class_notes }));
+notify(`⚡ Đã tự động tạo & lưu Nhận xét gửi PH cho ${targets.length} học sinh! Thầy/cô có thể sửa riêng vài em nếu cần.`);
+} else {
+notify(res.data?.error || "Lỗi tạo nhận xét hàng loạt", "err");
+}
 };
 const buildSingleZaloReport = (st) => {
 const info = getStudentFullSummary(st);
@@ -2787,7 +2812,46 @@ className={`w-full p-3 rounded-xl border text-left transition flex items-center 
 </div>
 </Modal>
 )}
-{subTab === "notices" && (
+{subTab === "notices" && (() => {
+const NOTICE_TEMPLATES = [
+{
+btn: "📅 Mời họp CMHS",
+muc_do: "QUAN_TRONG",
+tieu_de: `Thư mời họp Cha mẹ học sinh lớp ${data.gvcn.lop}`,
+noi_dung: `Kính gửi Quý Phụ huynh học sinh lớp ${data.gvcn.lop},\nTrường ${data.config.school_name} trân trọng kính mời Quý Phụ huynh tới dự buổi họp CMHS của lớp:\n- Thời gian: ... giờ ..., thứ ..., ngày .../.../...\n- Địa điểm: Phòng học lớp ${data.gvcn.lop}\n- Nội dung: Báo cáo kết quả học tập, rèn luyện của học sinh và thống nhất kế hoạch phối hợp giáo dục.\nKính mong Quý Phụ huynh thu xếp thời gian tham dự đầy đủ, đúng giờ. Trân trọng!`
+},
+{
+btn: "📝 Lịch kiểm tra & ôn tập",
+muc_do: "QUAN_TRONG",
+tieu_de: `Thông báo lịch ôn tập & kiểm tra định kỳ lớp ${data.gvcn.lop}`,
+noi_dung: `Kính gửi Quý Phụ huynh và các em học sinh lớp ${data.gvcn.lop},\nNhà trường tổ chức kiểm tra định kỳ từ ngày .../... đến ngày .../... Các môn kiểm tra gồm: Toán, Ngữ văn, Tiếng Anh...\nKính nhờ Quý Phụ huynh đôn đốc các em ôn tập nghiêm túc, ngủ đủ giấc, đi học đúng giờ và chuẩn bị đầy đủ dụng cụ học tập.`
+},
+{
+btn: "📊 Đã công bố điểm",
+muc_do: "THONG_THUONG",
+tieu_de: `Thông báo đã cập nhật điểm kiểm tra lớp ${data.gvcn.lop}`,
+noi_dung: `Kính gửi Quý Phụ huynh lớp ${data.gvcn.lop},\nĐiểm kỳ kiểm tra gần nhất đã được cập nhật đầy đủ trên hệ thống tra cứu điểm. Kính mời Quý Phụ huynh đăng nhập tài khoản của con để xem chi tiết kết quả và nhận xét của GVCN.\nNếu có thắc mắc hoặc cần trao đổi thêm, Quý Phụ huynh vui lòng liên hệ trực tiếp với GVCN. Trân trọng!`
+},
+{
+btn: "📣 Nhắc nề nếp & ATGT",
+muc_do: "THONG_THUONG",
+tieu_de: `Nhắc nhở nề nếp, chuyên cần và an toàn giao thông lớp ${data.gvcn.lop}`,
+noi_dung: `Kính gửi Quý Phụ huynh và các em học sinh lớp ${data.gvcn.lop},\nNhằm duy trì tốt nề nếp học tập của lớp, GVCN kính nhờ Quý Phụ huynh phối hợp nhắc nhở các em:\n1. Đi học đúng giờ, mặc đúng đồng phục quy định và đeo khăn quàng đỏ.\n2. Chấp hành nghiêm luật ATGT (đội mũ bảo hiểm đạt chuẩn khi ngồi trên xe máy/xe đạp điện).\n3. Chuẩn bị đầy đủ bài tập và sách vở trước khi đến lớp.`
+},
+{
+btn: "🏖️ Lịch nghỉ lễ / Ngoại khóa",
+muc_do: "THONG_THUONG",
+tieu_de: `Thông báo lịch nghỉ lễ / hoạt động trải nghiệm lớp ${data.gvcn.lop}`,
+noi_dung: `Kính gửi Quý Phụ huynh lớp ${data.gvcn.lop},\nTheo kế hoạch của nhà trường, học sinh được nghỉ lễ (hoặc tham gia hoạt động trải nghiệm) vào ngày .../.../... và đi học trở lại bình thường vào thứ ..., ngày .../.../...\nKính nhờ Quý Phụ huynh quản lý, đảm bảo an toàn cho các em trong thời gian nghỉ. Trân trọng!`
+}
+];
+const copyNoticeZalo = async (n) => {
+const icon = n.muc_do === "KHAN" ? "🚨" : n.muc_do === "QUAN_TRONG" ? "⭐" : "📢";
+const txt = `${icon} ${n.tieu_de.toUpperCase()}\n(${data.config.school_name} — Lớp ${data.gvcn.lop})\n────────────────────\n${n.noi_dung}\n— GVCN: ${data.gvcn.ho_ten}`;
+try { await navigator.clipboard.writeText(txt); notify("📋 Đã copy thông báo! Thầy/cô dán trực tiếp vào nhóm Zalo lớp."); }
+catch { window.prompt("Copy thông báo gửi Zalo:", txt); }
+};
+return (
 <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
 <form onSubmit={saveNotice} className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit">
 <div className="flex items-center justify-between">
@@ -2797,6 +2861,21 @@ className={`w-full p-3 rounded-xl border text-left transition flex items-center 
 Hủy sửa
 </button>
 )}
+</div>
+<div className="space-y-1">
+<div className="text-[10px] font-bold text-slate-500 uppercase">✨ Chọn nhanh mẫu chuẩn GVCN:</div>
+<div className="flex flex-wrap gap-1">
+{NOTICE_TEMPLATES.map((tpl, idx) => (
+<button
+key={idx}
+type="button"
+onClick={() => { setNoticeForm((prev) => ({ ...prev, tieu_de: tpl.tieu_de, noi_dung: tpl.noi_dung, muc_do: tpl.muc_do })); notify(`✨ Đã điền mẫu "${tpl.btn}"! Sửa ngày giờ rồi bấm Đăng.`); }}
+className="px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 text-[10px] font-bold"
+>
+{tpl.btn}
+</button>
+))}
+</div>
 </div>
 <input
 value={noticeForm.tieu_de}
@@ -2836,7 +2915,7 @@ className="w-full p-2.5 text-xs rounded-xl border border-slate-200"
 <h3 className="text-sm font-extrabold text-slate-900">Danh sách thông báo lớp {data.gvcn.lop} ({notices.length})</h3>
 {notices.length === 0 ? (
 <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
-Chưa có thông báo nào cho lớp {data.gvcn.lop}. Hãy soạn thông báo ở cột bên trái!
+Chưa có thông báo nào cho lớp {data.gvcn.lop}. Chọn mẫu gợi ý bên trái để soạn nhanh!
 </div>
 ) : (
 <div className="space-y-2.5">
@@ -2849,7 +2928,10 @@ Chưa có thông báo nào cho lớp {data.gvcn.lop}. Hãy soạn thông báo �
 </span>
 <span className="font-extrabold text-xs text-slate-900">{n.tieu_de}</span>
 </div>
-<div className="flex items-center gap-1">
+<div className="flex flex-wrap items-center gap-1">
+<button type="button" onClick={() => copyNoticeZalo(n)} className="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-100 text-indigo-800 hover:bg-indigo-200">
+📋 Copy Zalo
+</button>
 <button onClick={() => toggleSingleNotice(n)} className={`px-2 py-1 rounded-lg text-[10px] font-bold ${n.hien_thi === "MO" ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}>
 {n.hien_thi === "MO" ? "👁️ Đang hiện" : "🙈 Đang ẩn"}
 </button>
@@ -2869,7 +2951,8 @@ Chưa có thông báo nào cho lớp {data.gvcn.lop}. Hãy soạn thông báo �
 )}
 </div>
 </div>
-)}
+);
+})()}
 {subTab === "followup" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2880,6 +2963,15 @@ Chưa có thông báo nào cho lớp {data.gvcn.lop}. Hãy soạn thông báo �
 </p>
 </div>
 <div className="flex flex-wrap items-center gap-2">
+<button
+type="button"
+disabled={savingNote}
+onClick={autoGenerateAllComments}
+className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-700 hover:bg-purple-800 text-white disabled:opacity-60"
+title="Tự động sinh & lưu Nhận xét gửi PH theo điểm + chuyên cần cho tất cả HS chưa có nhận xét"
+>
+{savingNote ? "Đang tạo..." : "⚡ Tự động tạo nhận xét cả lớp"}
+</button>
 <button
 type="button"
 onClick={() => printReportCardsA4(filteredFollowStudents)}
@@ -3020,9 +3112,36 @@ KP: <b className="text-rose-600">{Object.values(curDayMarks).filter((v) => v ===
 Muộn: <b className="text-amber-700">{Object.values(curDayMarks).filter((v) => v === "DM").length}</b>
 </span>
 </div>
+<div className="flex flex-wrap items-center gap-1.5">
+<button
+type="button"
+onClick={async () => {
+const cpList = students.filter((s) => curDayMarks[s.ma_hs] === "CP").map((s) => s.ho_ten);
+const kpList = students.filter((s) => curDayMarks[s.ma_hs] === "KP").map((s) => s.ho_ten);
+const dmList = students.filter((s) => curDayMarks[s.ma_hs] === "DM").map((s) => s.ho_ten);
+const present = students.length - cpList.length - kpList.length;
+const dateLbl = formatViDateLabel(attDate, false);
+const lines = [`📅 BÁO CÁO SĨ SỐ LỚP ${data.gvcn.lop} — Ngày ${dateLbl}`, `• Hiện diện: ${present}/${students.length} HS`];
+if (!cpList.length && !kpList.length && !dmList.length) {
+lines.push("✅ Lớp đi học đầy đủ, đúng giờ 100%!");
+} else {
+if (cpList.length) lines.push(`• Nghỉ có phép (${cpList.length}): ${cpList.join(", ")}`);
+if (kpList.length) lines.push(`• Nghỉ không phép (${kpList.length}): ${kpList.join(", ")}`);
+if (dmList.length) lines.push(`• Đi muộn (${dmList.length}): ${dmList.join(", ")}`);
+}
+lines.push(`— GVCN: ${data.gvcn.ho_ten}`);
+const txt = lines.join("\n");
+try { await navigator.clipboard.writeText(txt); notify("📋 Đã copy báo cáo sĩ số hôm nay để gửi Zalo!"); }
+catch { window.prompt("Copy báo cáo sĩ số:", txt); }
+}}
+className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold"
+>
+📋 Copy báo sĩ số
+</button>
 <button type="button" disabled={savingDaily} onClick={saveDailyAttendance} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
 {savingDaily ? "Đang lưu..." : `💾 Lưu ngày ${formatViDateLabel(attDate, false)}`}
 </button>
+</div>
 </div>
 <p className="text-[11px] text-slate-500">Mặc định cả lớp <b>Có mặt</b> — thầy/cô chỉ cần bấm chọn <b>CP / KP / Muộn</b> cho những học sinh vắng hoặc đi muộn hôm nay.</p>
 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[460px] overflow-y-auto">
@@ -3084,6 +3203,19 @@ return (
 <div className="text-[10px] font-semibold text-orange-700">HS cần nhắc nhở/KL</div>
 </div>
 </div>
+<datalist id="gvcn-kt-list">
+<option value="Tuyên dương trước lớp" />
+<option value="Hoàn thành xuất sắc nhiệm vụ tuần/tháng" />
+<option value="Tiến bộ vượt bậc trong học tập" />
+<option value="Tích cực tham gia phong trào Đội / tập thể" />
+<option value="Gương người tốt việc tốt, giúp đỡ bạn bè" />
+</datalist>
+<datalist id="gvcn-kl-list">
+<option value="Nhắc nhở đi học đúng giờ, đảm bảo chuyên cần" />
+<option value="Nhắc nhở hoàn thành đầy đủ bài tập về nhà" />
+<option value="Nhắc nhở giữ trật tự trong giờ học" />
+<option value="Nhắc nhở chấp hành nội quy đồng phục / trực nhật" />
+</datalist>
 <div className="overflow-x-auto">
 <table className="w-full text-xs text-left">
 <thead className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
@@ -3116,10 +3248,10 @@ return (
 <input type="number" min="0" value={d.di_muon} onChange={(e) => updateDraftField(mhs, "di_muon", e.target.value)} className="w-16 p-1.5 text-center rounded-lg border border-slate-200 font-bold" />
 </td>
 <td className="p-1.5">
-<input value={d.khen_thuong} onChange={(e) => updateDraftField(mhs, "khen_thuong", e.target.value)} placeholder="VD: Tuyên dương..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
+<input list="gvcn-kt-list" value={d.khen_thuong} onChange={(e) => updateDraftField(mhs, "khen_thuong", e.target.value)} placeholder="Chọn nhanh hoặc gõ..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
 </td>
 <td className="p-1.5">
-<input value={d.ky_luat} onChange={(e) => updateDraftField(mhs, "ky_luat", e.target.value)} placeholder="VD: Nhắc nhở..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
+<input list="gvcn-kl-list" value={d.ky_luat} onChange={(e) => updateDraftField(mhs, "ky_luat", e.target.value)} placeholder="Chọn nhanh hoặc gõ..." className="w-full min-w-[130px] p-1.5 rounded-lg border border-slate-200" />
 </td>
 <td className="p-1.5">
 <input value={d.ghi_chu} onChange={(e) => updateDraftField(mhs, "ghi_chu", e.target.value)} placeholder="Ghi chú thêm..." className="w-full min-w-[120px] p-1.5 rounded-lg border border-slate-200" />
@@ -3275,6 +3407,40 @@ const topIndividuals = Object.entries(studentNet)
 .map(([k, net]) => ({ name: stMap[k]?.ho_ten || k, net }));
 const openNotices = (data.class_notices || []).filter((n) => n.hien_thi === "MO").slice(0, 3);
 const duty = data.class_duty_roster;
+const [copiedNewsletter, setCopiedNewsletter] = useState(false);
+const copyWeeklyNewsletter = async () => {
+const label = selWeek === "ALL" ? (selMonth === "ALL" ? "TỔNG HỢP" : selMonth.toUpperCase()) : `${selWeek.toUpperCase()}${selMonth !== "ALL" ? ` (${selMonth})` : ""}`;
+const lines = [
+`📢 BẢN TIN SINH HOẠT LỚP ${data.gvcn.lop} — ${label}`,
+`🏫 ${data.config.school_name} • Năm học ${data.config.school_year}`,
+`────────────────────`,
+`🏆 Xếp hạng thi đua các Tổ:`
+];
+rankedTeams.forEach((t, i) => {
+const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+lines.push(`  ${medal} ${t.name}: ${t.net >= 0 ? "+" + t.net : t.net}đ (Cộng +${t.cong} / Trừ -${t.tru})`);
+});
+if (topIndividuals.length > 0) {
+lines.push(`🌟 Tuyên dương học sinh tích cực:`);
+lines.push(`  ${topIndividuals.map((s) => `${s.name} (+${s.net}đ)`).join(", ")}`);
+}
+if (openNotices.length > 0) {
+lines.push(`📌 Thông báo & Nhắc nhở tuần tới:`);
+openNotices.forEach((n) => lines.push(`  • ${n.tieu_de}`));
+}
+if (duty?.current_week) {
+lines.push(`🧹 Lịch trực nhật (${duty.current_week}): Quý Phụ huynh nhắc các em thực hiện tốt nhiệm vụ theo lịch trên mục TKB.`);
+}
+lines.push(`Kính cảm ơn Quý Phụ huynh đã luôn đồng hành cùng lớp!\n— GVCN: ${data.gvcn.ho_ten}`);
+const txt = lines.join("\n");
+try {
+await navigator.clipboard.writeText(txt);
+setCopiedNewsletter(true);
+setTimeout(() => setCopiedNewsletter(false), 3000);
+} catch {
+window.prompt("Copy bản tin cuối tuần gửi Zalo PH:", txt);
+}
+};
 return (
 <div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white overflow-y-auto p-4 sm:p-8">
 <div className="max-w-6xl mx-auto space-y-6">
@@ -3293,6 +3459,9 @@ return (
 <option value="ALL" className="text-slate-900">Tất cả tuần</option>
 {WEEKS.map((w) => <option key={w} value={w} className="text-slate-900">{w}</option>)}
 </select>
+<button type="button" onClick={copyWeeklyNewsletter} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shadow transition ${copiedNewsletter ? "bg-emerald-500 text-white" : "bg-sky-600 hover:bg-sky-500 text-white"}`}>
+{copiedNewsletter ? "✅ Đã copy Bản tin Zalo!" : "📋 Copy Bản tin Zalo PH"}
+</button>
 <button onClick={onClose} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">
 ✕ Đóng trình chiếu
 </button>
@@ -4352,9 +4521,25 @@ return (
 </div>
 </div>
 <div className="space-y-2">
-<div className="flex items-center justify-between">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <h4 className="text-xs font-extrabold text-slate-800">4. Ban cán sự lớp</h4>
+<div className="flex flex-wrap gap-1.5">
+<button
+type="button"
+onClick={() => {
+const stdRoles = ["Lớp trưởng", "Lớp phó học tập", "Lớp phó lao động", "Lớp phó văn thể mỹ", "Thủ quỹ", "Cờ đỏ / Sao đỏ", "Tổ trưởng Tổ 1", "Tổ trưởng Tổ 2", "Tổ trưởng Tổ 3", "Tổ trưởng Tổ 4"];
+const exist = new Set(bcs.map((r) => String(r.chuc_vu || "").trim().toLowerCase()));
+const toAdd = stdRoles.filter((r) => !exist.has(r.toLowerCase())).map((r) => ({ chuc_vu: r, ho_ten: "", ghi_chu: "" }));
+if (!toAdd.length) return notify("Đã có đủ khung chức vụ Ban cán sự lớp rồi!", "err");
+updateProfile({ ban_can_su: [...bcs, ...toAdd] });
+notify(`⚡ Đã nạp thêm ${toAdd.length} chức vụ Ban cán sự chuẩn! Thầy/cô chọn tên HS từ danh sách rồi bấm "💾 Lưu mục 1".`);
+}}
+className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold"
+>
+⚡ Nạp đủ Ban cán sự (Tổ 1–4)
+</button>
 <button type="button" onClick={() => updateProfile({ ban_can_su: [...bcs, { chuc_vu: "Tổ trưởng", ho_ten: "", ghi_chu: "" }] })} className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold">+ Thêm chức vụ</button>
+</div>
 </div>
 <div className="overflow-x-auto">
 <table className="w-full text-xs">
@@ -5997,6 +6182,19 @@ return (
 <div className="lg:col-span-4 space-y-3">
 <form onSubmit={createChecklist} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-xs">
 <h3 className="text-sm font-extrabold text-slate-900">➕ Tạo đợt thu hồ sơ / giấy tờ</h3>
+<div className="flex flex-wrap gap-1">
+{[
+{ lbl: "🏥 Thu BHYT", title: "Nộp thẻ / đóng Bảo hiểm y tế (BHYT)" },
+{ lbl: "📷 Ảnh 3x4", title: "Nộp ảnh thẻ 3x4 (làm hồ sơ học bạ)" },
+{ lbl: "📄 Cam kết ATGT", title: "Ký cam kết ATGT & Nội quy học sinh" },
+{ lbl: "📚 Đăng ký SGK", title: "Đăng ký Sách giáo khoa / Đồng phục" },
+{ lbl: "📝 Hồ sơ thi", title: "Nộp đơn / hồ sơ dự thi, xét tuyển" }
+].map((c, idx) => (
+<button key={idx} type="button" onClick={() => setNewTitle(c.title)} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-[10px] font-bold">
+{c.lbl}
+</button>
+))}
+</div>
 <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="VD: Nộp BHYT, Ảnh thẻ 3x4, Đơn thi..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 <input value={newDeadline} onChange={(e) => setNewDeadline(e.target.value)} placeholder="Hạn nộp (VD: 15/11/2026 — tùy chọn)" className="w-full p-2.5 rounded-xl border border-slate-200" />
 <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">
