@@ -4239,29 +4239,103 @@ className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${se
 </button>
 ))}
 </div>
-{secTab === "profile" && (
+{secTab === "profile" && (() => {
+const THUAN_LOI_CHIPS = [
+"Đa số học sinh ngoan, lễ phép, chấp hành tốt nội quy nhà trường.",
+"Phụ huynh học sinh quan tâm, tích cực phối hợp cùng GVCN.",
+"Ban cán sự lớp nhiệt tình, gương mẫu trong học tập và phong trào.",
+"Cơ sở vật chất phòng học đầy đủ, sạch đẹp, thuận lợi cho học tập."
+];
+const KHO_KHAN_CHIPS = [
+`Sĩ số lớp đông (${students.length} HS), trình độ nhận thức không đồng đều.`,
+"Một số học sinh còn yếu các môn cơ bản (Toán, Tiếng Anh), cần phụ đạo thêm.",
+"Vẫn còn một vài học sinh ý thức tự học chưa cao, đôi lúc đi học muộn.",
+"Một số gia đình bận công việc hoặc hoàn cảnh khó khăn, ít có thời gian kèm con."
+];
+const THCS_SUBJECTS = [
+"Toán", "Ngữ văn", "Tiếng Anh", "Khoa học tự nhiên", "Lịch sử & Địa lý",
+"GDCD", "Tin học", "Công nghệ", "GDTC", "Nghệ thuật (Âm nhạc / Mỹ thuật)", "HĐTN-HN", "GDĐP"
+];
+const appendText = (field, snippet) => {
+const cur = String(pf[field] || "").trim();
+if (cur.includes(snippet)) return;
+updateProfile({ [field]: cur ? `${cur}\n- ${snippet}` : `- ${snippet}` });
+};
+const autoSuggestProfile = () => {
+const n = students.length || 40;
+const htTot = Math.round(n * 0.35);
+const htKha = Math.round(n * 0.45);
+const htDat = Math.max(0, n - htTot - htKha);
+const rlTot = Math.round(n * 0.85);
+const rlKha = Math.max(0, n - rlTot);
+updateProfile({
+dac_diem_thuan_loi: pf.dac_diem_thuan_loi?.trim() || THUAN_LOI_CHIPS.slice(0, 3).map((x) => `- ${x}`).join("\n"),
+dac_diem_kho_khan: pf.dac_diem_kho_khan?.trim() || KHO_KHAN_CHIPS.slice(0, 3).map((x) => `- ${x}`).join("\n"),
+chi_tieu: {
+...ct,
+hoc_tap_tot: `${htTot} HS (${Math.round((htTot / n) * 100)}%)`,
+hoc_tap_kha: `${htKha} HS (${Math.round((htKha / n) * 100)}%)`,
+hoc_tap_dat: `${htDat} HS (${Math.round((htDat / n) * 100)}%)`,
+ren_luyen_tot: `${rlTot} HS (${Math.round((rlTot / n) * 100)}%)`,
+ren_luyen_kha: `${rlKha} HS (${Math.round((rlKha / n) * 100)}%)`,
+chuyen_can_pct: ct.chuyen_can_pct || "98%",
+danh_hieu_lop: ct.danh_hieu_lop || "Lớp Tiên tiến xuất sắc"
+}
+});
+notify(`✨ Đã gợi ý tự động Thuận lợi, Khó khăn & Chỉ tiêu theo sĩ số ${n} HS! Thầy/cô sửa lại rồi bấm "💾 Lưu mục 1".`);
+};
+const loadStandardSubjects = () => {
+const exist = new Set(gvbm.map((r) => String(r.mon || "").trim().toLowerCase()));
+const toAdd = THCS_SUBJECTS.filter((m) => !exist.has(m.toLowerCase())).map((m) => ({ mon: m, ho_ten: "", sdt: "", ghi_chu: "" }));
+if (!toAdd.length) return notify("Đã có đủ danh sách các môn chuẩn THCS rồi!", "err");
+updateProfile({ gvbm: [...gvbm, ...toAdd] });
+notify(`⚡ Đã nạp sẵn ${toAdd.length} môn chuẩn THCS! Thầy/cô điền tên GVBM & SĐT rồi bấm "💾 Lưu mục 1".`);
+};
+return (
 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
 <div>
 <h3 className="text-sm font-extrabold text-slate-900">🏛️ Đặc điểm tình hình, Chỉ tiêu & Tổ chức lớp {data.gvcn.lop}</h3>
 <p className="text-[11px] text-slate-500">Sĩ số hiện tại: <b>{students.length} HS</b> (Nam: <b>{maleCount}</b> • Nữ: <b>{femaleCount}</b>)</p>
 </div>
+<div className="flex flex-wrap items-center gap-1.5">
+<button type="button" onClick={autoSuggestProfile} className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold">
+✨ Gợi ý tự động mục 1–3
+</button>
 <button disabled={saving} onClick={() => saveSection("profile", book.profile, "✅ Đã lưu Thông tin lớp, Ban cán sự & GVBM!")} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
 {saving ? "Đang lưu..." : "💾 Lưu mục 1"}
 </button>
 </div>
-<div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-<div>
-<label className="block font-bold text-emerald-800 mb-1">1. Thuận lợi đầu năm</label>
-<textarea rows={3} value={pf.dac_diem_thuan_loi || ""} onChange={(e) => updateProfile({ dac_diem_thuan_loi: e.target.value })} placeholder="VD: Đa số học sinh ngoan, phụ huynh quan tâm..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 </div>
-<div>
-<label className="block font-bold text-rose-800 mb-1">2. Khó khăn cần khắc phục</label>
-<textarea rows={3} value={pf.dac_diem_kho_khan || ""} onChange={(e) => updateProfile({ dac_diem_kho_khan: e.target.value })} placeholder="VD: Một số em còn yếu môn Toán, hoàn cảnh gia đình khó khăn..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+<div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+<div className="space-y-1.5">
+<label className="block font-bold text-emerald-800">1. Thuận lợi đầu năm</label>
+<div className="flex flex-wrap gap-1">
+{THUAN_LOI_CHIPS.map((c, i) => (
+<button key={i} type="button" onClick={() => appendText("dac_diem_thuan_loi", c)} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-[10px] font-semibold text-left">
++ {c.split(",")[0]}
+</button>
+))}
+</div>
+<textarea rows={3} value={pf.dac_diem_thuan_loi || ""} onChange={(e) => updateProfile({ dac_diem_thuan_loi: e.target.value })} placeholder="Bấm chọn gợi ý nhanh ở trên hoặc tự gõ thuận lợi đầu năm..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+</div>
+<div className="space-y-1.5">
+<label className="block font-bold text-rose-800">2. Khó khăn cần khắc phục</label>
+<div className="flex flex-wrap gap-1">
+{KHO_KHAN_CHIPS.map((c, i) => (
+<button key={i} type="button" onClick={() => appendText("dac_diem_kho_khan", c)} className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 text-[10px] font-semibold text-left">
++ {c.split(",")[0]}
+</button>
+))}
+</div>
+<textarea rows={3} value={pf.dac_diem_kho_khan || ""} onChange={(e) => updateProfile({ dac_diem_kho_khan: e.target.value })} placeholder="Bấm chọn gợi ý nhanh ở trên hoặc tự gõ khó khăn cần khắc phục..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 </div>
 </div>
 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <div className="font-extrabold text-slate-800">3. Chỉ tiêu phấn đấu năm học {data.config.school_year}</div>
+<button type="button" onClick={autoSuggestProfile} className="text-[11px] font-bold text-indigo-700 hover:underline">⚡ Tính nhanh theo sĩ số ({students.length} HS)</button>
+</div>
 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
 {[
 { k: "hoc_tap_tot", l: "HT Tốt" }, { k: "hoc_tap_kha", l: "HT Khá" }, { k: "hoc_tap_dat", l: "HT Đạt" },
@@ -4311,9 +4385,12 @@ className="w-full p-1.5 rounded-lg border border-slate-200 bg-white font-semibol
 </div>
 </div>
 <div className="space-y-2">
-<div className="flex items-center justify-between">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <h4 className="text-xs font-extrabold text-slate-800">5. Danh sách Giáo viên bộ môn</h4>
+<div className="flex flex-wrap gap-1.5">
+<button type="button" onClick={loadStandardSubjects} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold">⚡ Nạp nhanh đủ môn THCS</button>
 <button type="button" onClick={() => updateProfile({ gvbm: [...gvbm, { mon: "", ho_ten: "", sdt: "", ghi_chu: "" }] })} className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-bold">+ Thêm GVBM</button>
+</div>
 </div>
 <div className="overflow-x-auto">
 <table className="w-full text-xs">
@@ -4328,13 +4405,14 @@ className="w-full p-1.5 rounded-lg border border-slate-200 bg-white font-semibol
 <td className="p-1.5 text-center"><button type="button" onClick={() => updateProfile({ gvbm: gvbm.filter((_, i) => i !== idx) })} className="text-rose-600 font-bold">✕</button></td>
 </tr>
 ))}
-{!gvbm.length && <tr><td colSpan="5" className="p-4 text-center text-slate-400 italic">Bấm "+ Thêm GVBM" để thêm danh sách giáo viên bộ môn dạy lớp.</td></tr>}
+{!gvbm.length && <tr><td colSpan="5" className="p-4 text-center text-slate-400 italic">Bấm <b>"⚡ Nạp nhanh đủ môn THCS"</b> hoặc "+ Thêm GVBM" để tạo nhanh danh sách giáo viên bộ môn.</td></tr>}
 </tbody>
 </table>
 </div>
 </div>
 </div>
-)}
+);
+})()}
 {secTab === "student_info" && (
 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4547,9 +4625,26 @@ className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${planF
 <label className="block font-bold text-slate-500 mb-1">Nội dung kế hoạch & hoạt động* (có thể sửa / nhập bổ sung)</label>
 <textarea rows={5} value={planForm.noi_dung} onChange={(e) => setPlanForm({ ...planForm, noi_dung: e.target.value })} placeholder="Bấm chọn tháng gợi ý ở trên hoặc tự gõ nội dung kế hoạch..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 </div>
-<div>
-<label className="block font-bold text-slate-500 mb-1">Kết quả đánh giá / Rút kinh nghiệm</label>
-<textarea rows={2} value={planForm.ket_qua} onChange={(e) => setPlanForm({ ...planForm, ket_qua: e.target.value })} placeholder="Đã hoàn thành, tồn tại..." className="w-full p-2.5 rounded-xl border border-slate-200" />
+<div className="space-y-1">
+<label className="block font-bold text-slate-500">Kết quả đánh giá / Rút kinh nghiệm</label>
+<div className="flex flex-wrap gap-1">
+{[
+"Hoàn thành tốt các nội dung kế hoạch đề ra.",
+"Lớp duy trì tốt nề nếp, chuyên cần đạt trên 98%.",
+"Cần tiếp tục đôn đốc nhóm HS còn chậm và nhắc nhở giờ giấc.",
+"Đã phối hợp tốt với PHHS và GVBM trong tháng."
+].map((kq, idx) => (
+<button
+key={idx}
+type="button"
+onClick={() => setPlanForm((prev) => ({ ...prev, ket_qua: prev.ket_qua?.trim() ? `${prev.ket_qua.trim()} ${kq}` : kq }))}
+className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-[10px] font-semibold"
+>
++ {kq.slice(0, 26)}...
+</button>
+))}
+</div>
+<textarea rows={2} value={planForm.ket_qua} onChange={(e) => setPlanForm({ ...planForm, ket_qua: e.target.value })} placeholder="Bấm gợi ý nhanh ở trên hoặc tự gõ đánh giá cuối tháng..." className="w-full p-2.5 rounded-xl border border-slate-200" />
 </div>
 <div className="flex gap-2">
 <button
@@ -4597,10 +4692,64 @@ className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white f
 </div>
 );
 })()}
-{secTab === "special" && (
+{secTab === "special" && (() => {
+const SPECIAL_PRESETS = {
+"Học sinh yếu cần phụ đạo": {
+bieu_hien: ["Còn hổng kiến thức cơ bản môn Toán / Tiếng Anh.", "Chậm tiếp thu bài trên lớp, ít làm đủ bài tập về nhà."],
+bien_phap: ["Phân công đôi bạn cùng tiến kèm cặp tại lớp; trao đổi PH đôn đốc học bài ở nhà.", "Phối hợp GVBM giao bài tập cơ bản vừa sức, kiểm tra vở ghi hằng tuần."],
+chuyen_bien: ["Đã có tiến bộ, chủ động làm bài tập hơn.", "Điểm kiểm tra đã cải thiện, đạt mức trung bình trở lên."]
+},
+"Học sinh cá biệt về nề nếp": {
+bieu_hien: ["Còn nói chuyện riêng trong giờ học, đôi lúc đi học muộn.", "Chưa chấp hành nghiêm túc nội quy đồng phục / trực nhật."],
+bien_phap: ["Gặp gỡ trò chuyện riêng, giao nhiệm vụ nhỏ để tăng ý thức trách nhiệm.", "Thường xuyên thông tin hai chiều với phụ huynh qua Zalo/SĐT."],
+chuyen_bien: ["Ý thức kỷ luật chuyển biến tích cực, ít vi phạm hơn.", "Đã đi học đúng giờ và tích cực tham gia hoạt động tập thể."]
+},
+"Hoàn cảnh khó khăn / Tâm lý": {
+bieu_hien: ["Gia đình có hoàn cảnh khó khăn / bố mẹ đi làm xa ít thời gian quan tâm.", "Tâm lý rụt rè, ít giao tiếp với bạn bè trong lớp."],
+bien_phap: ["Động viên, quan tâm kịp thời; đề xuất nhà trường hỗ trợ học bổng / đồ dùng học tập.", "Tạo cơ hội cho em tham gia hoạt động nhóm để hòa đồng hơn."],
+chuyen_bien: ["Tinh thần cởi mở, tự tin hơn trong học tập và giao tiếp.", "Duy trì chuyên cần tốt, yên tâm học tập."]
+},
+"Học sinh giỏi mũi nhọn": {
+bieu_hien: ["Tư duy nhanh, năng lực học tập nổi trội, tích cực phát biểu xây dựng bài.", "Có tố chất và đam mê ở môn mũi nhọn cấp trường / cấp quận."],
+bien_phap: ["Phối hợp GVBM bồi dưỡng nâng cao, khuyến khích tham gia đội tuyển HSG.", "Phát huy vai trò nòng cốt hỗ trợ nhóm học tập của lớp."],
+chuyen_bien: ["Duy trì phong độ xuất sắc, đạt thành tích cao trong các kỳ khảo sát.", "Gương mẫu, lan tỏa tinh thần học tập tốt cho cả lớp."]
+}
+};
+const curPreset = SPECIAL_PRESETS[specialForm.nhom] || SPECIAL_PRESETS["Học sinh yếu cần phụ đạo"];
+const autoSuggestSpecialForStudent = () => {
+const st = students.find((s) => s.ma_hs === specialForm.ma_hs);
+const mhs = st ? String(st.ma_hs || "").toUpperCase() : "";
+const latestEx = openExams && openExams.length > 0 ? openExams[openExams.length - 1] : null;
+const weakSubs = [];
+if (st && latestEx) {
+(data.scores || []).filter((s) => s.ma_hs === st.ma_hs && s.ma_ky_thi === latestEx.ma_ky_thi).forEach((s) => {
+const v = parseFloat(String(s.diem || "").replace(",", "."));
+if (!isNaN(v) && v < 5.0) weakSubs.push(`${s.mon_hoc} (${v})`);
+});
+}
+const kp = mhs ? (data.class_records || []).filter((r) => String(r.ma_hs || "").toUpperCase() === mhs).reduce((a, r) => a + (Number(r.nghi_khong_phep) || 0), 0) : 0;
+const actNet = mhs ? (data.activity_logs || []).filter((a) => String(a.ma_hs || "").toUpperCase() === mhs).reduce((a, x) => a + (Number(x.diem) || 0), 0) : 0;
+const facts = [];
+if (weakSubs.length > 0) facts.push(`Có môn dưới 5.0 (${latestEx.ten_ky_thi}): ${weakSubs.join(", ")}.`);
+if (kp > 0) facts.push(`Nghỉ không phép ${kp} buổi.`);
+if (actNet < 0) facts.push(`Điểm thi đua hoạt động hiện âm (${actNet}đ).`);
+setSpecialForm((prev) => ({
+...prev,
+bieu_hien: facts.length > 0 ? facts.join(" ") : curPreset.bieu_hien[0],
+bien_phap: curPreset.bien_phap.join(" "),
+chuyen_bien: prev.chuyen_bien || curPreset.chuyen_bien[0]
+}));
+notify(st ? `✨ Đã gợi ý nội dung theo dõi cho ${st.ho_ten} dựa trên dữ liệu thực tế!` : `✨ Đã điền mẫu gợi ý theo nhóm "${specialForm.nhom}"!`);
+};
+return (
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
+<div className="flex flex-wrap items-center justify-between gap-2">
 <h3 className="text-sm font-extrabold text-slate-900">{specialForm.id ? "✏️ Cập nhật theo dõi HS" : "➕ Thêm HS cần quan tâm đặc biệt"}</h3>
+<button type="button" onClick={autoSuggestSpecialForStudent} className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 text-[11px] font-extrabold">
+✨ Gợi ý tự động
+</button>
+</div>
 <div>
 <label className="block font-bold text-slate-500 mb-1">Chọn học sinh*</label>
 <select value={specialForm.ma_hs} onChange={(e) => setSpecialForm({ ...specialForm, ma_hs: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold">
@@ -4617,16 +4766,37 @@ className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white f
 <option value="Học sinh giỏi mũi nhọn">🏆 Học sinh giỏi mũi nhọn / Bồi dưỡng HSG</option>
 </select>
 </div>
-<div>
-<label className="block font-bold text-slate-500 mb-1">Biểu hiện / Tình hình*</label>
-<textarea rows={2} value={specialForm.bieu_hien} onChange={(e) => setSpecialForm({ ...specialForm, bieu_hien: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+<div className="space-y-1">
+<label className="block font-bold text-slate-500">Biểu hiện / Tình hình*</label>
+<div className="flex flex-wrap gap-1">
+{curPreset.bieu_hien.map((txt, i) => (
+<button key={i} type="button" onClick={() => setSpecialForm((p) => ({ ...p, bieu_hien: p.bieu_hien?.trim() ? `${p.bieu_hien.trim()} ${txt}` : txt }))} className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-purple-50 text-slate-700 border border-slate-200 text-[10px] font-semibold">
++ {txt.slice(0, 32)}...
+</button>
+))}
 </div>
-<div>
-<label className="block font-bold text-slate-500 mb-1">Biện pháp giáo dục & Phối hợp</label>
+<textarea rows={2} value={specialForm.bieu_hien} onChange={(e) => setSpecialForm({ ...specialForm, bieu_hien: e.target.value })} placeholder="Bấm ✨ Gợi ý tự động hoặc chọn nhanh ở trên..." className="w-full p-2 rounded-xl border border-slate-200" />
+</div>
+<div className="space-y-1">
+<label className="block font-bold text-slate-500">Biện pháp giáo dục & Phối hợp</label>
+<div className="flex flex-wrap gap-1">
+{curPreset.bien_phap.map((txt, i) => (
+<button key={i} type="button" onClick={() => setSpecialForm((p) => ({ ...p, bien_phap: p.bien_phap?.trim() ? `${p.bien_phap.trim()} ${txt}` : txt }))} className="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-semibold">
++ {txt.slice(0, 32)}...
+</button>
+))}
+</div>
 <textarea rows={2} value={specialForm.bien_phap} onChange={(e) => setSpecialForm({ ...specialForm, bien_phap: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
 </div>
-<div>
-<label className="block font-bold text-slate-500 mb-1">Kết quả chuyển biến</label>
+<div className="space-y-1">
+<label className="block font-bold text-slate-500">Kết quả chuyển biến</label>
+<div className="flex flex-wrap gap-1">
+{curPreset.chuyen_bien.map((txt, i) => (
+<button key={i} type="button" onClick={() => setSpecialForm((p) => ({ ...p, chuyen_bien: p.chuyen_bien?.trim() ? `${p.chuyen_bien.trim()} ${txt}` : txt }))} className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-semibold">
++ {txt.slice(0, 32)}...
+</button>
+))}
+</div>
 <textarea rows={2} value={specialForm.chuyen_bien} onChange={(e) => setSpecialForm({ ...specialForm, chuyen_bien: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
 </div>
 <div className="flex gap-2">
@@ -4672,28 +4842,35 @@ const v = parseFloat(String(s.diem || "").replace(",", "."));
 if (!isNaN(v) && v < 5.0) weakSubs.push(`${s.mon_hoc} (${v})`);
 });
 }
-if (weakSubs.length > 0 || (note && note.ghi_chu_noi_bo)) {
+const kp = (data.class_records || []).filter((r) => String(r.ma_hs || "").toUpperCase() === mhs).reduce((a, r) => a + (Number(r.nghi_khong_phep) || 0), 0);
+const actNet = (data.activity_logs || []).filter((a) => String(a.ma_hs || "").toUpperCase() === mhs).reduce((a, x) => a + (Number(x.diem) || 0), 0);
+if (weakSubs.length > 0 || kp >= 2 || actNet <= -4 || (note && note.ghi_chu_noi_bo)) {
+const reasons = [];
+if (weakSubs.length > 0) reasons.push(`Môn dưới 5.0: ${weakSubs.join(", ")}`);
+if (kp >= 2) reasons.push(`Nghỉ không phép ${kp} buổi`);
+if (actNet <= -4) reasons.push(`Điểm thi đua âm (${actNet}đ)`);
+if (note?.ghi_chu_noi_bo && reasons.length === 0) reasons.push(note.ghi_chu_noi_bo);
 toAdd.push({
 id: "SP-" + Date.now() + "-" + toAdd.length,
 ma_hs: st.ma_hs,
 ho_ten: st.ho_ten,
-nhom: weakSubs.length > 0 ? "Học sinh yếu cần phụ đạo" : "Học sinh cần uốn nắn nề nếp",
-bieu_hien: weakSubs.length > 0 ? `Có môn dưới 5.0: ${weakSubs.join(", ")}` : (note?.ghi_chu_noi_bo || ""),
-bien_phap: note?.ghi_chu_noi_bo && weakSubs.length > 0 ? note.ghi_chu_noi_bo : "Phối hợp phụ huynh đôn đốc ôn tập & theo dõi sát.",
+nhom: weakSubs.length > 0 ? "Học sinh yếu cần phụ đạo" : "Học sinh cá biệt về nề nếp",
+bieu_hien: reasons.join("; "),
+bien_phap: note?.ghi_chu_noi_bo && weakSubs.length > 0 ? note.ghi_chu_noi_bo : "Phối hợp phụ huynh đôn đốc ôn tập, theo dõi sát nề nếp.",
 chuyen_bien: ""
 });
 }
 });
-if (!toAdd.length) return notify("Không có học sinh yếu/đã ghi chú mới nào cần kéo từ Sổ theo dõi.", "err");
-await saveSection("special_students", [...toAdd, ...specials], `📥 Đã kéo nhanh ${toAdd.length} HS từ Sổ theo dõi vào Sổ Chủ Nhiệm!`);
+if (!toAdd.length) return notify("Không có học sinh mới nào (môn < 5.0, nghỉ KP ≥ 2, thi đua âm hoặc có ghi chú) cần kéo.", "err");
+await saveSection("special_students", [...toAdd, ...specials], `📥 Đã kéo tự động ${toAdd.length} HS cần chú ý vào Sổ Chủ Nhiệm!`);
 }}
 className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 hover:bg-purple-200 text-xs font-extrabold"
 >
-📥 Kéo từ Sổ theo dõi
+📥 Kéo tự động từ Điểm / Chuyên cần
 </button>
 </div>
 {specials.length === 0 ? (
-<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có học sinh nào trong danh sách theo dõi đặc biệt.</div>
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có học sinh nào trong danh sách theo dõi đặc biệt. Bấm <b>"📥 Kéo tự động từ Điểm / Chuyên cần"</b> hoặc thêm ở form bên trái.</div>
 ) : specials.map((s) => (
 <div key={s.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
 <div className="flex items-center justify-between gap-2">
@@ -4710,11 +4887,72 @@ className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 hover:bg-purple-
 ))}
 </div>
 </div>
-)}
-{secTab === "meetings" && (
+);
+})()}
+{secTab === "meetings" && (() => {
+const MEETING_TEMPLATES = [
+{
+btn: "🏫 Họp PH đầu năm",
+loai: "HOP_PH",
+tieu_de: `Họp PHHS đầu năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
+si_so_tham_du: `${students.length}/${students.length}`,
+noi_dung: `- Báo cáo đặc điểm tình hình lớp ${data.gvcn.lop} (sĩ số: ${students.length} HS — Nam: ${maleCount}, Nữ: ${femaleCount}).\n- Phổ biến kế hoạch năm học, nội quy nề nếp, quy định đánh giá theo Thông tư 22 và kênh tra cứu điểm trực tuyến.\n- Bầu Ban đại diện Cha mẹ học sinh lớp và thống nhất kế hoạch phối hợp giáo dục.`,
+y_kien_ph: "100% phụ huynh nhất trí cao với kế hoạch giáo dục của nhà trường và GVCN; cam kết phối hợp quản lý giờ giấc, tự học của con tại nhà."
+},
+{
+btn: "🏫 Họp PH cuối HK I",
+loai: "HOP_PH",
+tieu_de: `Họp PHHS sơ kết Học kỳ I — Lớp ${data.gvcn.lop}`,
+si_so_tham_du: `${students.length}/${students.length}`,
+noi_dung: `- Tổng kết kết quả học tập, rèn luyện và chuyên cần HK I (tổng nghỉ có phép: ${totalCP}, không phép: ${totalKP}; thi đua hoạt động: +${totalActCong}/-${totalActTru}).\n- Tuyên dương học sinh tiêu biểu, tiến bộ và trao đổi giải pháp kèm cặp nhóm HS cần cố gắng trong HK II.\n- Triển khai phương hướng, kế hoạch học tập Học kỳ II.`,
+y_kien_ph: "Phụ huynh ghi nhận sự quan tâm sát sao của GVCN, nhất trí tăng cường kiểm tra vở ghi và phối hợp rèn ý thức tự học cho các em trong HK II."
+},
+{
+btn: "🏫 Họp PH cuối năm",
+loai: "HOP_PH",
+tieu_de: `Họp PHHS tổng kết năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
+si_so_tham_du: `${students.length}/${students.length}`,
+noi_dung: `- Báo cáo tổng kết kết quả học tập, rèn luyện cả năm học ${data.config.school_year} và danh sách khen thưởng theo Thông tư 22.\n- Bàn giao học sinh về sinh hoạt hè tại địa phương; nhắc nhở an toàn phòng chống đuối nước, tai nạn thương tích và ATGT dịp hè.\n- Thông báo kế hoạch tựu trường năm học mới.`,
+y_kien_ph: "Phụ huynh cảm ơn sự đồng hành của nhà trường và GVCN trong suốt năm học; thống nhất quản lý an toàn cho học sinh trong kỳ nghỉ hè."
+},
+{
+btn: "📞 Trao đổi riêng PH",
+loai: "LIEN_HE_RIENG",
+tieu_de: "Trao đổi riêng với phụ huynh về tình hình học tập / nề nếp",
+si_so_tham_du: "1/1",
+noi_dung: "- GVCN liên hệ trao đổi trực tiếp với phụ huynh về tình hình học tập, chuyên cần và ý thức trên lớp của học sinh.\n- Thống nhất lịch ôn tập và biện pháp nhắc nhở kịp thời tại gia đình.",
+y_kien_ph: "Phụ huynh tiếp nhận thông tin, cam kết quan tâm đôn đốc con hàng ngày và giữ liên lạc thường xuyên với GVCN."
+}
+];
+return (
 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 h-fit text-xs">
 <h3 className="text-sm font-extrabold text-slate-900">{meetingForm.id ? "✏️ Sửa biên bản / nhật ký" : "➕ Ghi biên bản họp PH / Liên hệ gia đình"}</h3>
+<div className="space-y-1">
+<div className="text-[10px] font-bold text-slate-500 uppercase">✨ Chọn nhanh mẫu biên bản (tự điền số liệu lớp, sau đó sửa lại):</div>
+<div className="flex flex-wrap gap-1">
+{MEETING_TEMPLATES.map((tpl, idx) => (
+<button
+key={idx}
+type="button"
+onClick={() => {
+setMeetingForm((prev) => ({
+...prev,
+loai: tpl.loai,
+tieu_de: tpl.tieu_de,
+si_so_tham_du: tpl.si_so_tham_du,
+noi_dung: tpl.noi_dung,
+y_kien_ph: tpl.y_kien_ph
+}));
+notify(`✨ Đã điền mẫu "${tpl.btn}" kèm số liệu thực tế lớp ${data.gvcn.lop}!`);
+}}
+className="px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 text-[10px] font-bold"
+>
+{tpl.btn}
+</button>
+))}
+</div>
+</div>
 <div className="grid grid-cols-2 gap-2">
 <div>
 <label className="block font-bold text-slate-500 mb-1">Ngày</label>
@@ -4735,15 +4973,31 @@ className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 hover:bg-purple-
 </div>
 <div>
 <label className="block font-bold text-slate-500 mb-1">Tham dự</label>
-<input value={meetingForm.si_so_tham_du} onChange={(e) => setMeetingForm({ ...meetingForm, si_so_tham_du: e.target.value })} placeholder="44/46" className="w-full p-2 rounded-xl border border-slate-200" />
+<input value={meetingForm.si_so_tham_du} onChange={(e) => setMeetingForm({ ...meetingForm, si_so_tham_du: e.target.value })} placeholder={`${students.length}/${students.length}`} className="w-full p-2 rounded-xl border border-slate-200" />
 </div>
 </div>
 <div>
 <label className="block font-bold text-slate-500 mb-1">Nội dung chính*</label>
-<textarea rows={3} value={meetingForm.noi_dung} onChange={(e) => setMeetingForm({ ...meetingForm, noi_dung: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
+<textarea rows={4} value={meetingForm.noi_dung} onChange={(e) => setMeetingForm({ ...meetingForm, noi_dung: e.target.value })} placeholder="Bấm chọn mẫu biên bản ở trên hoặc tự gõ nội dung..." className="w-full p-2 rounded-xl border border-slate-200" />
 </div>
-<div>
-<label className="block font-bold text-slate-500 mb-1">Ý kiến phụ huynh & Thống nhất phối hợp</label>
+<div className="space-y-1">
+<label className="block font-bold text-slate-500">Ý kiến phụ huynh & Thống nhất phối hợp</label>
+<div className="flex flex-wrap gap-1">
+{[
+"100% phụ huynh nhất trí cao với kế hoạch phối hợp của GVCN.",
+"Phụ huynh cam kết đôn đốc con tự học và quản lý thời gian sử dụng điện thoại.",
+"Thống nhất trao đổi thường xuyên qua nhóm Zalo lớp và SĐT GVCN."
+].map((yk, idx) => (
+<button
+key={idx}
+type="button"
+onClick={() => setMeetingForm((p) => ({ ...p, y_kien_ph: p.y_kien_ph?.trim() ? `${p.y_kien_ph.trim()} ${yk}` : yk }))}
+className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 border border-slate-200 text-[10px] font-semibold"
+>
++ {yk.slice(0, 30)}...
+</button>
+))}
+</div>
 <textarea rows={2} value={meetingForm.y_kien_ph} onChange={(e) => setMeetingForm({ ...meetingForm, y_kien_ph: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200" />
 </div>
 <div className="flex gap-2">
@@ -4768,7 +5022,7 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
 <h3 className="text-sm font-extrabold text-slate-900">Biên bản họp PHHS & Nhật ký liên hệ ({meetings.length})</h3>
 {meetings.length === 0 ? (
-<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có biên bản họp hoặc nhật ký liên hệ nào.</div>
+<div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Chưa có biên bản họp hoặc nhật ký liên hệ nào. Chọn mẫu gợi ý bên trái để tạo nhanh trong 10 giây!</div>
 ) : meetings.map((m) => (
 <div key={m.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1 text-xs">
 <div className="flex items-center justify-between gap-2">
@@ -4790,7 +5044,8 @@ className="flex-1 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white fon
 ))}
 </div>
 </div>
-)}
+);
+})()}
 {secTab === "summary" && (
 <div className="space-y-3">
 <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
