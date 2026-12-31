@@ -4241,20 +4241,22 @@ className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${se
 </div>
 {secTab === "profile" && (() => {
 const THUAN_LOI_CHIPS = [
-"Đa số học sinh ngoan, lễ phép, chấp hành tốt nội quy nhà trường.",
-"Phụ huynh học sinh quan tâm, tích cực phối hợp cùng GVCN.",
-"Ban cán sự lớp nhiệt tình, gương mẫu trong học tập và phong trào.",
-"Cơ sở vật chất phòng học đầy đủ, sạch đẹp, thuận lợi cho học tập."
+"Đội ngũ giáo viên bộ môn nhiệt tình, giàu kinh nghiệm, phối hợp chặt chẽ trong công tác giáo dục học sinh.",
+"Đa số học sinh chăm ngoan, lễ phép, có ý thức chấp hành nội quy nhà trường và tích cực tham gia hoạt động tập thể.",
+"Ban đại diện Cha mẹ học sinh và phụ huynh lớp quan tâm, đồng hành, ủng hộ chủ trương giáo dục của nhà trường.",
+"Ban cán sự lớp năng nổ, gương mẫu; cơ sở vật chất phòng học khang trang, đáp ứng yêu cầu Chương trình GDPT 2018."
 ];
 const KHO_KHAN_CHIPS = [
-`Sĩ số lớp đông (${students.length} HS), trình độ nhận thức không đồng đều.`,
-"Một số học sinh còn yếu các môn cơ bản (Toán, Tiếng Anh), cần phụ đạo thêm.",
-"Vẫn còn một vài học sinh ý thức tự học chưa cao, đôi lúc đi học muộn.",
-"Một số gia đình bận công việc hoặc hoàn cảnh khó khăn, ít có thời gian kèm con."
+`Sĩ số lớp đông (${students.length} HS), mặt bằng nhận thức và năng lực tự học giữa các đối tượng học sinh chưa đồng đều.`,
+"Một số học sinh còn hạn chế về phương pháp học tập ở các môn nền tảng (Toán, Ngữ văn, Tiếng Anh), cần có kế hoạch phụ đạo kịp thời.",
+"Một bộ phận nhỏ học sinh chưa rèn được thói quen tự giác, còn chịu tác động từ thiết bị điện tử và mạng xã hội.",
+"Một số gia đình có hoàn cảnh khó khăn hoặc phụ huynh đi làm xa, điều kiện kèm cặp con em tại nhà còn hạn chế."
 ];
 const THCS_SUBJECTS = [
-"Toán", "Ngữ văn", "Tiếng Anh", "Khoa học tự nhiên", "Lịch sử & Địa lý",
-"GDCD", "Tin học", "Công nghệ", "GDTC", "Nghệ thuật (Âm nhạc / Mỹ thuật)", "HĐTN-HN", "GDĐP"
+"Ngữ văn", "Toán", "Ngoại ngữ 1 (Tiếng Anh)", "Giáo dục công dân",
+"Lịch sử và Địa lí", "Khoa học tự nhiên", "Công nghệ", "Tin học",
+"Giáo dục thể chất", "Nghệ thuật (Âm nhạc)", "Nghệ thuật (Mĩ thuật)",
+"Hoạt động trải nghiệm, hướng nghiệp", "Nội dung giáo dục của địa phương"
 ];
 const appendText = (field, snippet) => {
 const cur = String(pf[field] || "").trim();
@@ -4278,18 +4280,18 @@ hoc_tap_kha: `${htKha} HS (${Math.round((htKha / n) * 100)}%)`,
 hoc_tap_dat: `${htDat} HS (${Math.round((htDat / n) * 100)}%)`,
 ren_luyen_tot: `${rlTot} HS (${Math.round((rlTot / n) * 100)}%)`,
 ren_luyen_kha: `${rlKha} HS (${Math.round((rlKha / n) * 100)}%)`,
-chuyen_can_pct: ct.chuyen_can_pct || "98%",
-danh_hieu_lop: ct.danh_hieu_lop || "Lớp Tiên tiến xuất sắc"
+chuyen_can_pct: ct.chuyen_can_pct || "≥ 98,5% (0% bỏ học)",
+danh_hieu_lop: ct.danh_hieu_lop || "Chi đội mạnh / Lớp Tiên tiến xuất sắc"
 }
 });
-notify(`✨ Đã gợi ý tự động Thuận lợi, Khó khăn & Chỉ tiêu theo sĩ số ${n} HS! Thầy/cô sửa lại rồi bấm "💾 Lưu mục 1".`);
+notify(`✨ Đã gợi ý chuẩn nghiệp vụ GVCN (Thông tư 22) theo sĩ số ${n} HS! Thầy/cô chỉnh sửa rồi bấm "💾 Lưu mục 1".`);
 };
 const loadStandardSubjects = () => {
 const exist = new Set(gvbm.map((r) => String(r.mon || "").trim().toLowerCase()));
 const toAdd = THCS_SUBJECTS.filter((m) => !exist.has(m.toLowerCase())).map((m) => ({ mon: m, ho_ten: "", sdt: "", ghi_chu: "" }));
-if (!toAdd.length) return notify("Đã có đủ danh sách các môn chuẩn THCS rồi!", "err");
+if (!toAdd.length) return notify("Đã có đủ 13 môn/hoạt động giáo dục chuẩn GDPT 2018 rồi!", "err");
 updateProfile({ gvbm: [...gvbm, ...toAdd] });
-notify(`⚡ Đã nạp sẵn ${toAdd.length} môn chuẩn THCS! Thầy/cô điền tên GVBM & SĐT rồi bấm "💾 Lưu mục 1".`);
+notify(`⚡ Đã nạp sẵn ${toAdd.length} môn chuẩn Chương trình GDPT 2018 (THCS)! Thầy/cô điền tên GVBM & SĐT rồi bấm "💾 Lưu mục 1".`);
 };
 return (
 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
@@ -4629,18 +4631,18 @@ className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${planF
 <label className="block font-bold text-slate-500">Kết quả đánh giá / Rút kinh nghiệm</label>
 <div className="flex flex-wrap gap-1">
 {[
-"Hoàn thành tốt các nội dung kế hoạch đề ra.",
-"Lớp duy trì tốt nề nếp, chuyên cần đạt trên 98%.",
-"Cần tiếp tục đôn đốc nhóm HS còn chậm và nhắc nhở giờ giấc.",
-"Đã phối hợp tốt với PHHS và GVBM trong tháng."
+"Ưu điểm: Hoàn thành 100% nội dung kế hoạch tháng; nề nếp, sĩ số và phong trào thi đua ổn định, đạt chỉ tiêu đề ra.",
+"Chuyên cần & Nề nếp: Duy trì tỷ lệ chuyên cần trên 98%; đa số HS chấp hành tốt nội quy, đồng phục và ATGT.",
+"Tồn tại: Một số HS còn chậm hoàn thành bài tập về nhà và đôi lúc còn mất trật tự giờ chuyển tiết.",
+"Hướng khắc phục: Tiếp tục phối hợp chặt chẽ GVBM và CMHS để phụ đạo nhóm HS chưa đạt, phát huy vai trò tự quản của Ban cán sự lớp."
 ].map((kq, idx) => (
 <button
 key={idx}
 type="button"
-onClick={() => setPlanForm((prev) => ({ ...prev, ket_qua: prev.ket_qua?.trim() ? `${prev.ket_qua.trim()} ${kq}` : kq }))}
+onClick={() => setPlanForm((prev) => ({ ...prev, ket_qua: prev.ket_qua?.trim() ? `${prev.ket_qua.trim()}\n- ${kq}` : `- ${kq}` }))}
 className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-[10px] font-semibold"
 >
-+ {kq.slice(0, 26)}...
++ {kq.split(":")[0]}
 </button>
 ))}
 </div>
@@ -4695,24 +4697,60 @@ className="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white f
 {secTab === "special" && (() => {
 const SPECIAL_PRESETS = {
 "Học sinh yếu cần phụ đạo": {
-bieu_hien: ["Còn hổng kiến thức cơ bản môn Toán / Tiếng Anh.", "Chậm tiếp thu bài trên lớp, ít làm đủ bài tập về nhà."],
-bien_phap: ["Phân công đôi bạn cùng tiến kèm cặp tại lớp; trao đổi PH đôn đốc học bài ở nhà.", "Phối hợp GVBM giao bài tập cơ bản vừa sức, kiểm tra vở ghi hằng tuần."],
-chuyen_bien: ["Đã có tiến bộ, chủ động làm bài tập hơn.", "Điểm kiểm tra đã cải thiện, đạt mức trung bình trở lên."]
+bieu_hien: [
+"Còn hổng kiến thức nền tảng ở môn Toán / Tiếng Anh; tiếp thu bài chậm, kỹ năng tự học ở nhà còn hạn chế.",
+"Kết quả đánh giá thường xuyên / định kỳ còn ở mức Chưa đạt; thiếu tự tin khi phát biểu xây dựng bài."
+],
+bien_phap: [
+"Xây dựng kế hoạch phụ đạo, phối hợp GVBM giao hệ thống bài tập cơ bản vừa sức và kiểm tra vở ghi định kỳ hàng tuần.",
+"Tổ chức mô hình 'Đôi bạn cùng tiến' tại lớp; trao đổi trực tiếp với CMHS thống nhất thời gian biểu tự học tại nhà."
+],
+chuyen_bien: [
+"Bước đầu hình thành thói quen soạn bài, làm bài tập đầy đủ; kết quả kiểm tra thường xuyên chuyển từ Chưa đạt lên mức Đạt.",
+"Tinh thần học tập tiến bộ rõ rệt, mạnh dạn trao đổi với thầy cô và bạn bè khi gặp nội dung chưa hiểu."
+]
 },
 "Học sinh cá biệt về nề nếp": {
-bieu_hien: ["Còn nói chuyện riêng trong giờ học, đôi lúc đi học muộn.", "Chưa chấp hành nghiêm túc nội quy đồng phục / trực nhật."],
-bien_phap: ["Gặp gỡ trò chuyện riêng, giao nhiệm vụ nhỏ để tăng ý thức trách nhiệm.", "Thường xuyên thông tin hai chiều với phụ huynh qua Zalo/SĐT."],
-chuyen_bien: ["Ý thức kỷ luật chuyển biến tích cực, ít vi phạm hơn.", "Đã đi học đúng giờ và tích cực tham gia hoạt động tập thể."]
+bieu_hien: [
+"Ý thức tự giác chấp hành nội quy chưa đều; còn đi học muộn, chưa tập trung trong giờ học hoặc nói chuyện riêng.",
+"Chưa hoàn thành đầy đủ nhiệm vụ trực nhật và hoạt động tập thể; dễ bị ảnh hưởng bởi bạn bè xung quanh."
+],
+bien_phap: [
+"Áp dụng biện pháp giáo dục kỷ luật tích cực: trò chuyện riêng tìm hiểu nguyên nhân, lắng nghe và giao việc cụ thể để phát huy điểm mạnh.",
+"Phối hợp chặt chẽ giữa GVCN – GVBM – CMHS trong việc theo dõi chuyên cần, phản hồi hai chiều kịp thời hàng tuần."
+],
+chuyen_bien: [
+"Ý thức tổ chức kỷ luật chuyển biến tích cực, đi học đúng giờ, nghiêm túc hơn trong giờ học và tích cực trực nhật lớp.",
+"Đã tự giác điều chỉnh hành vi, hòa nhã với bạn bè và được tập thể lớp ghi nhận tiến bộ trong giờ Sinh hoạt lớp."
+]
 },
 "Hoàn cảnh khó khăn / Tâm lý": {
-bieu_hien: ["Gia đình có hoàn cảnh khó khăn / bố mẹ đi làm xa ít thời gian quan tâm.", "Tâm lý rụt rè, ít giao tiếp với bạn bè trong lớp."],
-bien_phap: ["Động viên, quan tâm kịp thời; đề xuất nhà trường hỗ trợ học bổng / đồ dùng học tập.", "Tạo cơ hội cho em tham gia hoạt động nhóm để hòa đồng hơn."],
-chuyen_bien: ["Tinh thần cởi mở, tự tin hơn trong học tập và giao tiếp.", "Duy trì chuyên cần tốt, yên tâm học tập."]
+bieu_hien: [
+"Gia đình thuộc diện hộ cận nghèo / hoàn cảnh khó khăn hoặc bố mẹ công tác xa, ít có điều kiện kèm cặp học tập hàng ngày.",
+"Tâm lý còn rụt rè, ít chia sẻ, dễ tự ti trong giao tiếp với bạn bè và hoạt động tập thể."
+],
+bien_phap: [
+"Thường xuyên gần gũi, động viên tinh thần; tham mưu BGH và Ban đại diện CMHS quan tâm hỗ trợ học bổng, sách vở theo chế độ.",
+"Phối hợp Tổ tư vấn tâm lý học đường lắng nghe, khích lệ em tham gia hoạt động nhóm để tăng sự tự tin và gắn kết tập thể."
+],
+chuyen_bien: [
+"Tâm lý ổn định, cởi mở và hòa đồng hơn với tập thể lớp; yên tâm đến trường và duy trì chuyên cần tốt.",
+"Nỗ lực vượt khó vươn lên trong học tập, được thầy cô và bạn bè tin yêu, quý mến."
+]
 },
 "Học sinh giỏi mũi nhọn": {
-bieu_hien: ["Tư duy nhanh, năng lực học tập nổi trội, tích cực phát biểu xây dựng bài.", "Có tố chất và đam mê ở môn mũi nhọn cấp trường / cấp quận."],
-bien_phap: ["Phối hợp GVBM bồi dưỡng nâng cao, khuyến khích tham gia đội tuyển HSG.", "Phát huy vai trò nòng cốt hỗ trợ nhóm học tập của lớp."],
-chuyen_bien: ["Duy trì phong độ xuất sắc, đạt thành tích cao trong các kỳ khảo sát.", "Gương mẫu, lan tỏa tinh thần học tập tốt cho cả lớp."]
+bieu_hien: [
+"Có tư duy logic sắc bén, năng lực tự học và giải quyết vấn đề vượt trội; đạt kết quả xuất sắc ở các môn mũi nhọn.",
+"Gương mẫu trong học tập và rèn luyện, tích cực phát biểu xây dựng bài và có năng khiếu tham gia kỳ thi HSG / KHKT."
+],
+bien_phap: [
+"Phối hợp GVBM xây dựng kế hoạch bồi dưỡng nâng cao, định hướng tham gia đội tuyển HSG cấp trường, cấp quận/huyện.",
+"Phát huy vai trò nòng cốt học tập của lớp (nhóm trưởng / hướng dẫn bạn cùng tiến), đồng thời tránh tạo áp lực quá tải."
+],
+chuyen_bien: [
+"Giữ vững thành tích học tập mức Tốt (đủ tiêu chuẩn xét Học sinh Xuất sắc theo TT22), đạt giải cao trong các đợt khảo sát.",
+"Phát huy tốt vai trò đầu tàu, tạo động lực thi đua học tập tích cực cho toàn thể lớp."
+]
 }
 };
 const curPreset = SPECIAL_PRESETS[specialForm.nhom] || SPECIAL_PRESETS["Học sinh yếu cần phụ đạo"];
@@ -4760,10 +4798,10 @@ return (
 <div>
 <label className="block font-bold text-slate-500 mb-1">Nhóm đối tượng</label>
 <select value={specialForm.nhom} onChange={(e) => setSpecialForm({ ...specialForm, nhom: e.target.value })} className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold">
-<option value="Học sinh yếu cần phụ đạo">⚠️ Học sinh yếu cần phụ đạo</option>
-<option value="Học sinh cá biệt về nề nếp">🔔 Học sinh cần uốn nắn nề nếp</option>
-<option value="Hoàn cảnh khó khăn / Tâm lý">💛 Hoàn cảnh khó khăn / Cần chia sẻ tâm lý</option>
-<option value="Học sinh giỏi mũi nhọn">🏆 Học sinh giỏi mũi nhọn / Bồi dưỡng HSG</option>
+<option value="Học sinh yếu cần phụ đạo">⚠️ HS cần hỗ trợ học tập (Chưa đạt / Phụ đạo)</option>
+<option value="Học sinh cá biệt về nề nếp">🔔 HS cần rèn luyện nề nếp (Kỷ luật tích cực)</option>
+<option value="Hoàn cảnh khó khăn / Tâm lý">💛 HS hoàn cảnh khó khăn / Cần tư vấn tâm lý</option>
+<option value="Học sinh giỏi mũi nhọn">🏆 HS có năng khiếu / Bồi dưỡng HSG mũi nhọn</option>
 </select>
 </div>
 <div className="space-y-1">
@@ -4892,36 +4930,36 @@ className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 hover:bg-purple-
 {secTab === "meetings" && (() => {
 const MEETING_TEMPLATES = [
 {
-btn: "🏫 Họp PH đầu năm",
+btn: "🏫 Họp CMHS đầu năm",
 loai: "HOP_PH",
-tieu_de: `Họp PHHS đầu năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
+tieu_de: `Họp Cha mẹ học sinh đầu năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
 si_so_tham_du: `${students.length}/${students.length}`,
-noi_dung: `- Báo cáo đặc điểm tình hình lớp ${data.gvcn.lop} (sĩ số: ${students.length} HS — Nam: ${maleCount}, Nữ: ${femaleCount}).\n- Phổ biến kế hoạch năm học, nội quy nề nếp, quy định đánh giá theo Thông tư 22 và kênh tra cứu điểm trực tuyến.\n- Bầu Ban đại diện Cha mẹ học sinh lớp và thống nhất kế hoạch phối hợp giáo dục.`,
-y_kien_ph: "100% phụ huynh nhất trí cao với kế hoạch giáo dục của nhà trường và GVCN; cam kết phối hợp quản lý giờ giấc, tự học của con tại nhà."
+noi_dung: `1. Báo cáo đặc điểm tình hình lớp ${data.gvcn.lop} (Sĩ số: ${students.length} HS — Nam: ${maleCount}, Nữ: ${femaleCount}).\n2. Quán triệt nhiệm vụ năm học, nội quy học sinh, quy định đánh giá theo Thông tư 22/2021/TT-BGDĐT, công tác đảm bảo ATGT và phòng chống bạo lực học đường.\n3. Công khai kế hoạch giáo dục nhà trường, thời khóa biểu, kênh tra cứu điểm trực tuyến và chỉ tiêu phấn đấu của lớp.\n4. Bầu Ban đại diện Cha mẹ học sinh lớp nhiệm kỳ ${data.config.school_year} theo Thông tư 55/2011/TT-BGDĐT.\n5. Thảo luận, giải đáp ý kiến CMHS và thống nhất cam kết phối hợp Gia đình – Nhà trường.`,
+y_kien_ph: "100% CMHS dự họp nhất trí cao với kế hoạch giáo dục của nhà trường và kế hoạch chủ nhiệm lớp; cam kết phối hợp quản lý thời gian tự học, giờ giấc sinh hoạt và ATGT của học sinh."
 },
 {
-btn: "🏫 Họp PH cuối HK I",
+btn: "🏫 Họp CMHS sơ kết HK I",
 loai: "HOP_PH",
-tieu_de: `Họp PHHS sơ kết Học kỳ I — Lớp ${data.gvcn.lop}`,
+tieu_de: `Họp Cha mẹ học sinh sơ kết Học kỳ I — Lớp ${data.gvcn.lop}`,
 si_so_tham_du: `${students.length}/${students.length}`,
-noi_dung: `- Tổng kết kết quả học tập, rèn luyện và chuyên cần HK I (tổng nghỉ có phép: ${totalCP}, không phép: ${totalKP}; thi đua hoạt động: +${totalActCong}/-${totalActTru}).\n- Tuyên dương học sinh tiêu biểu, tiến bộ và trao đổi giải pháp kèm cặp nhóm HS cần cố gắng trong HK II.\n- Triển khai phương hướng, kế hoạch học tập Học kỳ II.`,
-y_kien_ph: "Phụ huynh ghi nhận sự quan tâm sát sao của GVCN, nhất trí tăng cường kiểm tra vở ghi và phối hợp rèn ý thức tự học cho các em trong HK II."
+noi_dung: `1. Báo cáo tổng kết kết quả giáo dục HK I theo Thông tư 22/2021/TT-BGDĐT (Học tập, Rèn luyện, Chuyên cần: nghỉ có phép ${totalCP} buổi, không phép ${totalKP} buổi; thi đua hoạt động: +${totalActCong}/-${totalActTru}).\n2. Tuyên dương tập thể và cá nhân HS tiêu biểu, tiến bộ vượt bậc; trao đổi giải pháp phụ đạo, hỗ trợ nhóm HS có môn Chưa đạt hoặc cần rèn thêm nề nếp.\n3. Triển khai phương hướng, chỉ tiêu phấn đấu Học kỳ II và nhắc nhở quản lý an toàn cho học sinh dịp nghỉ Tết Nguyên đán.`,
+y_kien_ph: "CMHS ghi nhận sự quan tâm, phối hợp sát sao của nhà trường và GVCN; thống nhất tăng cường kiểm tra vở ghi, đôn đốc ý thức tự học của các em trong Học kỳ II."
 },
 {
-btn: "🏫 Họp PH cuối năm",
+btn: "🏫 Họp CMHS tổng kết năm",
 loai: "HOP_PH",
-tieu_de: `Họp PHHS tổng kết năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
+tieu_de: `Họp Cha mẹ học sinh tổng kết năm học ${data.config.school_year} — Lớp ${data.gvcn.lop}`,
 si_so_tham_du: `${students.length}/${students.length}`,
-noi_dung: `- Báo cáo tổng kết kết quả học tập, rèn luyện cả năm học ${data.config.school_year} và danh sách khen thưởng theo Thông tư 22.\n- Bàn giao học sinh về sinh hoạt hè tại địa phương; nhắc nhở an toàn phòng chống đuối nước, tai nạn thương tích và ATGT dịp hè.\n- Thông báo kế hoạch tựu trường năm học mới.`,
-y_kien_ph: "Phụ huynh cảm ơn sự đồng hành của nhà trường và GVCN trong suốt năm học; thống nhất quản lý an toàn cho học sinh trong kỳ nghỉ hè."
+noi_dung: `1. Báo cáo tổng kết kết quả học tập, rèn luyện cả năm học ${data.config.school_year}, kết quả xét lên lớp và danh sách đề nghị khen thưởng (HS Xuất sắc, HS Giỏi, HS tiêu biểu) theo Thông tư 22/2021/TT-BGDĐT.\n2. Thông báo kế hoạch ôn tập, kiểm tra lại / rèn luyện trong hè (nếu có) và lịch bàn giao học sinh về sinh hoạt hè tại địa phương.\n3. Tuyên truyền phòng chống tai nạn thương tích, đuối nước, ATGT và sử dụng mạng xã hội an toàn trong kỳ nghỉ hè.`,
+y_kien_ph: "Ban đại diện CMHS và phụ huynh lớp trân trọng cảm ơn sự tận tâm của BGH, GVCN và các thầy cô bộ môn; thống nhất phối hợp quản lý an toàn cho học sinh trong dịp hè."
 },
 {
-btn: "📞 Trao đổi riêng PH",
+btn: "📞 Trao đổi riêng CMHS",
 loai: "LIEN_HE_RIENG",
-tieu_de: "Trao đổi riêng với phụ huynh về tình hình học tập / nề nếp",
+tieu_de: "Nhật ký trao đổi riêng với CMHS về học tập & rèn luyện",
 si_so_tham_du: "1/1",
-noi_dung: "- GVCN liên hệ trao đổi trực tiếp với phụ huynh về tình hình học tập, chuyên cần và ý thức trên lớp của học sinh.\n- Thống nhất lịch ôn tập và biện pháp nhắc nhở kịp thời tại gia đình.",
-y_kien_ph: "Phụ huynh tiếp nhận thông tin, cam kết quan tâm đôn đốc con hàng ngày và giữ liên lạc thường xuyên với GVCN."
+noi_dung: "- GVCN thông tin cụ thể với CMHS về tình hình học tập, chuyên cần và thái độ rèn luyện của học sinh trong thời gian gần đây.\n- Cùng CMHS phân tích nguyên nhân, thống nhất biện pháp giáo dục tích cực và lịch tự học cụ thể tại gia đình.",
+y_kien_ph: "CMHS tiếp nhận thông tin, cam kết theo dõi sát việc học và giờ giấc sinh hoạt của con tại nhà; duy trì liên hệ hai chiều với GVCN để cập nhật chuyển biến hàng tuần."
 }
 ];
 return (
@@ -4984,9 +5022,9 @@ className="px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 
 <label className="block font-bold text-slate-500">Ý kiến phụ huynh & Thống nhất phối hợp</label>
 <div className="flex flex-wrap gap-1">
 {[
-"100% phụ huynh nhất trí cao với kế hoạch phối hợp của GVCN.",
-"Phụ huynh cam kết đôn đốc con tự học và quản lý thời gian sử dụng điện thoại.",
-"Thống nhất trao đổi thường xuyên qua nhóm Zalo lớp và SĐT GVCN."
+"100% CMHS dự họp nhất trí cao với báo cáo tình hình lớp, kế hoạch giáo dục của nhà trường và các giải pháp phối hợp của GVCN.",
+"CMHS cam kết phối hợp chặt chẽ trong việc quản lý thời gian tự học, giờ giấc sinh hoạt, sử dụng thiết bị điện tử và chấp hành ATGT của học sinh.",
+"Thống nhất duy trì kênh thông tin hai chiều thường xuyên giữa GVCN và gia đình để kịp thời động viên, hỗ trợ học sinh tiến bộ."
 ].map((yk, idx) => (
 <button
 key={idx}
