@@ -373,23 +373,31 @@ className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-1 text-base tex
 <p className="text-[11px] text-slate-400 text-center pt-1">
 Phụ huynh/Học sinh quên mật khẩu vui lòng liên hệ GVCN hoặc nhà trường để được cấp lại.
 </p>
-<div className="text-center pt-1">
+<div className="hidden sm:block text-center pt-1.5 border-t border-slate-100">
 <button type="button" onClick={() => setShowPrivacyPolicy(true)} className="text-[11px] text-sky-700 hover:text-sky-900 hover:underline font-semibold">
 🔒 Chính sách bảo vệ dữ liệu cá nhân (Luật 91/2025/QH15)
 </button>
 </div>
+<div className="flex sm:hidden items-center justify-center gap-2 pt-2 border-t border-slate-100">
 {!isStandalone && (
-<div className="pt-2 border-t border-slate-100 text-center">
 <button
 type="button"
 onClick={handleInstallClick}
-className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
 >
 <span>📲</span>
-<span>Cài App vào điện thoại (Android / iPhone)</span>
+<span>Cài App</span>
+</button>
+)}
+<button
+type="button"
+onClick={() => setShowPrivacyPolicy(true)}
+className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 transition"
+>
+<span>🔒</span>
+<span>Bảo mật dữ liệu</span>
 </button>
 </div>
-)}
 </form>
 </div>
 {showPrivacyPolicy && (
